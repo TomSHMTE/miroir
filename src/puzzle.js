@@ -2,7 +2,11 @@
 // Une grille a n lignes et m colonnes du côté gauche (où l'on joue).
 // Le reflet de la case (r, c) tombe à droite, dans la colonne miroir m-1-c.
 // Indices : nombre de cases à colorier par ligne (rows) et par colonne (cols),
-// et cases hachurées à droite (blocked) où le reflet ne doit pas tomber.
+// cases hachurées à droite (blocked) où le reflet ne doit pas tomber,
+// et cases étoilées (stars) où le reflet doit tomber.
+// cases « lanterne » (numbers) : hachurées, avec un chiffre qui dit combien de
+// reflets coloriés les touchent, diagonales comprises.
+// Un chiffre peut être caché (null) : la ligne ou colonne n'a alors pas de compte.
 // Tout est stocké en masques de bits par ligne, bit c = colonne gauche c.
 
 const UNKNOWN = 0, FILLED = 1, EMPTY = 2;
@@ -25,14 +29,25 @@ export function rng(seed) {
 // de cases qui doit contenir exactement k cases coloriées.
 function lines(p) {
   const out = [];
-  for (let r = 0; r < p.n; r++) out.push({ cells: [...Array(p.m).keys()].map(c => r * p.m + c), k: p.rows[r] });
-  for (let c = 0; c < p.m; c++) out.push({ cells: [...Array(p.n).keys()].map(r => r * p.m + c), k: p.cols[c] });
+  for (let r = 0; r < p.n; r++) if (p.rows[r] != null) out.push({ cells: [...Array(p.m).keys()].map(c => r * p.m + c), k: p.rows[r] });
+  for (let c = 0; c < p.m; c++) if (p.cols[c] != null) out.push({ cells: [...Array(p.n).keys()].map(r => r * p.m + c), k: p.cols[c] });
+  for (const { r, c, k } of p.numbers ?? []) {
+    const cells = [];
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      const rr = r + dr, cc = c + dc;
+      if ((dr || dc) && rr >= 0 && rr < p.n && cc >= 0 && cc < p.m) cells.push(rr * p.m + cc);
+    }
+    out.push({ cells, k });
+  }
   return out;
 }
 
 function initialGrid(p) {
   const g = new Uint8Array(p.n * p.m);
-  for (let r = 0; r < p.n; r++) for (let c = 0; c < p.m; c++) if ((p.blocked[r] >> c) & 1) g[r * p.m + c] = EMPTY;
+  for (let r = 0; r < p.n; r++) for (let c = 0; c < p.m; c++) {
+    if ((p.blocked[r] >> c) & 1) g[r * p.m + c] = EMPTY;
+    if (((p.stars?.[r] ?? 0) >> c) & 1) g[r * p.m + c] = FILLED;
+  }
   return g;
 }
 
@@ -140,20 +155,31 @@ export function countSolutions(p, limit = 2) {
   const opts = [];
   for (let r = 0; r < p.n; r++) {
     const o = [];
-    for (let x = 0; x < 1 << p.m; x++) if (popcount(x) === p.rows[r] && !(x & p.blocked[r])) o.push(x);
+    const st = p.stars?.[r] ?? 0;
+    for (let x = 0; x < 1 << p.m; x++) if ((p.rows[r] == null || popcount(x) === p.rows[r]) && !(x & p.blocked[r]) && (x & st) === st) o.push(x);
     opts.push(o);
   }
-  const cs = new Array(p.m).fill(0);
+  const cs = new Array(p.m).fill(0), pick = new Array(p.n).fill(0);
+  const nums = p.numbers ?? [];
+  const numOk = () => nums.every(({ r, c, k }) => {
+    let v = 0;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      const rr = r + dr, cc = c + dc;
+      if ((dr || dc) && rr >= 0 && rr < p.n && cc >= 0 && cc < p.m && ((pick[rr] >> cc) & 1)) v++;
+    }
+    return v === k;
+  });
   let cnt = 0;
   (function go(r) {
     if (cnt >= limit) return;
-    if (r === p.n) { if (cs.every((v, c) => v === p.cols[c])) cnt++; return; }
+    if (r === p.n) { if (cs.every((v, c) => p.cols[c] == null || v === p.cols[c]) && numOk()) cnt++; return; }
     const left = p.n - r - 1;
     for (const x of opts[r]) {
       let ok = true;
-      for (let c = 0; c < p.m; c++) { const v = cs[c] + ((x >> c) & 1); if (v > p.cols[c] || v + left < p.cols[c]) { ok = false; break; } }
+      for (let c = 0; c < p.m; c++) { if (p.cols[c] == null) continue; const v = cs[c] + ((x >> c) & 1); if (v > p.cols[c] || v + left < p.cols[c]) { ok = false; break; } }
       if (!ok) continue;
       for (let c = 0; c < p.m; c++) cs[c] += (x >> c) & 1;
+      pick[r] = x;
       go(r + 1);
       for (let c = 0; c < p.m; c++) cs[c] -= (x >> c) & 1;
       if (cnt >= limit) return;
@@ -164,7 +190,8 @@ export function countSolutions(p, limit = 2) {
 
 // Fabrique une grille n x m à solution unique, résoluble sans deviner.
 // density : part des cases coloriées dans la solution.
-export function generate(n, m, rand, density = 0.45) {
+export function generate(n, m, rand, opt = {}) {
+  const { density = 0.45, starRate = 0, numberRate = 0, hide = 0, minSteps = 0 } = opt;
   for (let attempt = 0; attempt < 200; attempt++) {
     const sol = [];
     for (let r = 0; r < n; r++) { let x = 0; for (let c = 0; c < m; c++) if (rand() < density) x |= 1 << c; sol.push(x); }
@@ -172,34 +199,57 @@ export function generate(n, m, rand, density = 0.45) {
     const cols = [...Array(m).keys()].map(c => sol.filter(x => (x >> c) & 1).length);
     // Pas de ligne ni de colonne vide ou pleine : elles se résolvent toutes seules.
     if (rows.some(k => k === 0 || k === m) || cols.some(k => k === 0 || k === n)) continue;
-    const p = { n, m, rows, cols, blocked: new Array(n).fill(0), sol };
+    const p = { n, m, rows, cols, blocked: new Array(n).fill(0), stars: new Array(n).fill(0), numbers: [], sol };
+    const around = (r, c) => { let k = 0; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, cc = c + dc; if ((dr || dc) && rr >= 0 && rr < n && cc >= 0 && cc < m && ((sol[rr] >> cc) & 1)) k++; } return k; };
     // Ajoute des cases hachurées (jamais sur la solution) jusqu'à ce que la grille
     // se résolve par logique pure.
+    // Aides possibles : hachurer une case vide de la solution, ou étoiler une
+    // case coloriée (seulement si starRate > 0).
     const cand = [];
-    for (let r = 0; r < n; r++) for (let c = 0; c < m; c++) if (!((sol[r] >> c) & 1)) cand.push([r, c]);
+    for (let r = 0; r < n; r++) for (let c = 0; c < m; c++) {
+      const on = (sol[r] >> c) & 1;
+      if (!on) cand.push([r, c, rand() < numberRate ? 'numbers' : 'blocked']);
+      else if (rand() < starRate) cand.push([r, c, 'stars']);
+    }
     for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
+    // Cache d'abord des chiffres au hasard : les aides ajoutées ensuite devront
+    // compenser, ce qui oblige à raisonner « et si… ».
+    if (hide) {
+      const clues = [...rows.map((_, i) => ['rows', i]), ...cols.map((_, i) => ['cols', i])];
+      for (let i = clues.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [clues[i], clues[j]] = [clues[j], clues[i]]; }
+      for (const [k, i] of clues.slice(0, hide)) p[k][i] = null;
+    }
     let res = solveLogically(p);
     while (!res.solved && cand.length) {
-      const [r, c] = cand.pop();
-      p.blocked[r] |= 1 << c;
+      const [r, c, kind] = cand.pop();
+      if (kind === 'numbers') { p.blocked[r] |= 1 << c; p.numbers.push({ r, c, k: around(r, c) }); }
+      else p[kind][r] |= 1 << c;
       res = solveLogically(p);
     }
     if (!res.solved) continue;
-    // Retire les cases hachurées inutiles : moins d'aide, plus de réflexion.
-    for (let r = 0; r < n; r++) for (let c = 0; c < m; c++) {
-      if (!((p.blocked[r] >> c) & 1)) continue;
-      p.blocked[r] &= ~(1 << c);
-      if (!solveLogically(p).solved) p.blocked[r] |= 1 << c;
+    // Une lanterne inutile disparaît entièrement (chiffre et hachure).
+    for (let i = p.numbers.length - 1; i >= 0; i--) {
+      const [x] = p.numbers.splice(i, 1);
+      p.blocked[x.r] &= ~(1 << x.c);
+      if (!solveLogically(p).solved) { p.numbers.splice(i, 0, x); p.blocked[x.r] |= 1 << x.c; }
+    }
+    const isNum = (r, c) => p.numbers.some(x => x.r === r && x.c === c);
+    for (const kind of ['blocked', 'stars']) for (let r = 0; r < n; r++) for (let c = 0; c < m; c++) {
+      if (!((p[kind][r] >> c) & 1) || (kind === 'blocked' && isNum(r, c))) continue;
+      p[kind][r] &= ~(1 << c);
+      if (!solveLogically(p).solved) p[kind][r] |= 1 << c;
     }
     res = solveLogically(p);
     if (!res.solved || countSolutions(p, 2) !== 1) continue;
-    const nb = p.blocked.reduce((a, x) => a + popcount(x), 0);
+    if (res.steps < minSteps) continue;
+    const nb = p.blocked.reduce((a, x) => a + popcount(x), 0) + p.stars.reduce((a, x) => a + popcount(x), 0) - p.numbers.length;
+    const nh = [...p.rows, ...p.cols].filter(v => v == null).length;
     // Note de difficulté : taille, longueur de la chaîne de déductions,
     // peu de cases déductibles au départ, peu d'aides, réflexions avancées.
-    const { rounds, first } = chainDepth(p);
-    if (!isFinite(rounds)) continue;
+    const { rounds: r0, first } = chainDepth(p);
+    const rounds = isFinite(r0) ? r0 : res.steps + 2;
     const cells = n * m;
-    const difficulty = Math.round(cells * 0.4 + rounds * 3 + (cells - nb) * 0.3 - first * 0.3 + res.steps * 4);
+    const difficulty = Math.round(cells * 0.4 + rounds * 3 + (cells - nb) * 0.3 - first * 0.3 + res.steps * 4 + nh * 2);
     return { ...p, steps: res.steps, rounds, difficulty };
   }
   return null;
