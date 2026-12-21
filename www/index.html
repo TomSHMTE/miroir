@@ -1,4 +1,4 @@
-<title>Miroir démo</title>
+<title>Miroir test des niveaux</title>
 <meta name="claude:search" content="Brouillon jouable d'un petit puzzle à niveaux. On colorie des cases à gauche d'un miroir, elles se reflètent à droite, et il faut respecter les chiffres au bord de la grille sans que le reflet tombe sur une case bloquée. Façon casse-tête logique rapide, genre Queens ou picross."><meta name="claude:viewport-fit-sides" content="cover">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -36,13 +36,12 @@ button:focus-visible{outline:3px solid var(--mir);outline-offset:2px}
 <header><h1>Miroir</h1><div id="info">Niveau <b id="lv">1</b> · <b id="tm">0:00</b></div></header>
 <div id="board"></div>
 <div id="win" hidden></div>
-<div class="row"><button id="reset">Effacer</button><button id="next" class="go" hidden>Niveau suivant</button></div>
+<div class="row"><button id="prev">◀</button><button id="reset">Effacer</button><button id="skip">Passer</button><button id="next" class="go" hidden>Niveau suivant</button></div>
 <p>Touche les cases <b>à gauche</b> : 1 fois = colorier, 2 fois = petit point pour te souvenir que c'est vide. Le reflet apparaît à droite. Les chiffres <b>à droite</b> disent combien de cases colorier par ligne et par colonne, et le reflet ne doit jamais tomber sur une case hachurée.</p>
 <script>
 {
 const $=id=>document.getElementById(id);
 const board=$('board');
-const SIZES=[[3,3],[4,3],[4,4],[5,4],[5,5],[6,5]];
 let level=1,n,m,sol,blk,rowC,colC,st,t0,timer,done=false;
 
 const pop=x=>{let k=0;while(x){k+=x&1;x>>=1}return k};
@@ -66,20 +65,14 @@ function countSols(limit){
   })(0);
   return cnt;
 }
+let LEVELS=[];
 function gen(){
-  [n,m]=SIZES[Math.min(level-1,SIZES.length-1)];
-  sol=[];for(let r=0;r<n;r++){let x=0;for(let c=0;c<m;c++)if(Math.random()<.45)x|=1<<c;sol.push(x)}
-  rowC=sol.map(pop);colC=[];for(let c=0;c<m;c++)colC.push(sol.filter(x=>(x>>c)&1).length);
-  blk=new Array(n).fill(0);
-  const cand=[];for(let r=0;r<n;r++)for(let c=0;c<m;c++)if(!((sol[r]>>c)&1))cand.push([r,c]);
-  cand.sort(()=>Math.random()-.5);
-  while(countSols(2)>1&&cand.length){const[r,c]=cand.pop();blk[r]|=1<<c}
-  // retire les cases bloquées inutiles
-  for(let r=0;r<n;r++)for(let c=0;c<m;c++)if((blk[r]>>c)&1){blk[r]&=~(1<<c);if(countSols(2)>1)blk[r]|=1<<c}
+  const L=LEVELS[Math.min(level,LEVELS.length)-1];
+  n=L.n;m=L.m;rowC=L.rows;colC=L.cols;blk=L.blocked;sol=L.sol;
 }
 function start(){
   gen();st=Array.from({length:n},()=>new Array(m).fill(0));done=false;
-  $('lv').textContent=level;$('win').hidden=true;$('next').hidden=true;
+  $('lv').textContent=level+' / '+LEVELS.length;try{localStorage.setItem('miroir-level',level)}catch(e){}$('win').hidden=true;$('next').hidden=true;
   const s=Math.floor(Math.min(52,(Math.min(innerWidth,560)-32-30-8*(2*m+1))/(2*m+1)));
   board.style.setProperty('--s',s+'px');
   board.style.gridTemplateColumns=`repeat(${m},var(--s)) 6px repeat(${m},var(--s)) var(--s)`;
@@ -114,7 +107,10 @@ function hit(el){
 board.addEventListener('click',e=>hit(e.target.closest('.c')));
 board.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hit(e.target)}});
 $('reset').onclick=()=>{if(done)return;st=st.map(r=>r.map(()=>0));draw()};
-$('next').onclick=()=>{level++;start()};
-start();
+$('next').onclick=()=>{if(level<LEVELS.length){level++;start()}};
+$('skip').onclick=()=>{if(level<LEVELS.length){level++;start()}};
+$('prev').onclick=()=>{if(level>1){level--;start()}};
+try{level=Math.max(1,+localStorage.getItem('miroir-level')||1)}catch(e){}
+fetch('levels.json').then(r=>r.json()).then(l=>{LEVELS=l;level=Math.min(level,l.length);start()}).catch(()=>{board.textContent='Impossible de charger les niveaux.'});
 }
 </script>

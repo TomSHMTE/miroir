@@ -1,0 +1,8 @@
+{
+  "name": "miroir",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "levels": "node scripts/make-levels.js"
+  }
+}
