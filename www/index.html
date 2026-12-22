@@ -3,160 +3,86 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#dfeaff">
 <title>Miroir</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#eef1ff,#14172e);--ink:light-dark(#191c38,#eef0ff);--soft:light-dark(#6b6f96,#9da2cc);--cell:light-dark(#fff,#22264a);--line:light-dark(#cfd4f2,#343a6a);--fill:#ff6b4a;--ghost:light-dark(#ffb3a1,#a8503d);--ok:#1fae7a;--bad:#e23b55;--mir:light-dark(#9aa6e8,#7d89d8);--star:#f5b301}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0;min-height:100%}
-body{background:var(--bg);color:var(--ink);font:16px/1.45 Fredoka,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 14px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 20px) max(14px,env(safe-area-inset-left,0px));user-select:none;-webkit-user-select:none}
-header{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-h1{font-size:30px;margin:0;font-weight:700;line-height:1}
-#world{color:var(--soft);font-size:15px;margin-top:4px}
-#world b{color:var(--ink)}
-#info{text-align:right;color:var(--soft)}
-#info b{color:var(--ink);font-size:18px}
-#board{margin-top:18px;display:grid;gap:4px;touch-action:manipulation}
-.c{width:var(--s);height:var(--s);border-radius:8px;background:var(--cell);border:2px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:calc(var(--s)*.44);position:relative}
-.P{cursor:pointer}
-.P.f{background:var(--fill);border-color:var(--fill)}
-.P.x::after{content:"";width:22%;height:22%;border-radius:50%;background:var(--soft)}
-.R.f{background:var(--ghost);border-color:var(--ghost)}
-.R.b{background:repeating-linear-gradient(45deg,var(--line) 0 5px,transparent 5px 10px)}
-.R.b.f{background:var(--bad);border-color:var(--bad)}
-.R.num{background:light-dark(#e3e7ff,#2b3160);border-color:var(--line);color:var(--ink)}
-.R.num.ok{color:var(--ok)}.R.num.over{color:var(--bad)}
-.R.num.f{background:var(--bad);color:#fff}
-.R.st::before{content:"★";position:absolute;color:var(--star);font-size:calc(var(--s)*.5)}
-.R.st.f::before{color:#fff}
-.mir{border-radius:3px;background:linear-gradient(90deg,var(--mir),light-dark(#dfe4ff,#3a4380),var(--mir))}
-.mir.v{background:linear-gradient(var(--mir),light-dark(#dfe4ff,#3a4380),var(--mir))}
-.k{width:var(--s);height:var(--s);display:grid;place-items:center;font-size:calc(var(--s)*.46);font-weight:700;color:var(--soft)}
-.k.ok{color:var(--ok)}.k.over{color:var(--bad)}.k.q{opacity:.55}
-#help{max-width:520px;color:var(--soft);text-align:center;margin:16px 0 0;font-size:15px}
-.row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
-button,select{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--line);background:var(--cell);color:var(--ink);cursor:pointer}
-button.go{background:var(--fill);border-color:var(--fill);color:#fff}
-:focus-visible{outline:3px solid var(--mir);outline-offset:2px}
-#win{margin-top:16px;text-align:center}
-#win b{display:block;font-size:30px;color:var(--ok)}
-#win span{color:var(--soft)}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div><h1>Miroir</h1><div id="world"></div></div>
-  <div id="info">Niveau <b id="lv">–</b><br><span id="tm">0:00</span></div>
-</header>
-<div id="board" aria-label="Grille"></div>
-<div id="win" hidden><b id="wt"></b><span id="ws"></span></div>
-<div class="row"><button id="prev" aria-label="Niveau précédent">◀</button><button id="reset">Effacer</button><button id="skip">Passer</button><button id="next" class="go" hidden>Niveau suivant</button></div>
-<div class="row"><select id="jump" aria-label="Aller à un monde"></select></div>
-<p id="help"></p>
-<script>
-{
-const $=id=>document.getElementById(id);
-const board=$('board');
-let LEVELS=[],level=1,L,st,t0,timer,done=false;
-const bit=(x,c)=>(x>>c)&1;
 
-function size(cols,rows){
-  const W=Math.min(innerWidth,600)-28,H=innerHeight-260;
-  return Math.max(20,Math.floor(Math.min(54,(W-6-4*cols)/cols,(H-6-4*rows)/rows)));
-}
-function start(){
-  L=LEVELS[level-1];done=false;
-  st=Array.from({length:L.n},()=>new Array(L.m).fill(0));
-  $('lv').textContent=level+' / '+LEVELS.length;
-  $('world').innerHTML='';const b=document.createElement('b');b.textContent=L.world;$('world').append(b,' · '+L.tier);
-  $('win').hidden=true;$('next').hidden=true;$('jump').value=L.world;
-  try{localStorage.setItem('miroir-level',level)}catch(e){}
-  const port=L.mode==='portrait',m=L.m,n=L.n;
-  const cols=port?m+1:2*m+1,rows=port?2*n+1:n+1;
-  board.style.setProperty('--s',size(cols,rows)+'px');
-  board.style.gridTemplateColumns=port?`repeat(${m+1},var(--s))`:L.mode==='envers'?`var(--s) repeat(${m},var(--s)) 6px repeat(${m},var(--s))`:`repeat(${m},var(--s)) 6px repeat(${m},var(--s)) var(--s)`;
-  board.style.gridTemplateRows=port?`repeat(${n},var(--s)) 6px repeat(${n},var(--s)) var(--s)`:`var(--s) repeat(${n},var(--s))`;
-  const h=[];
-  if(L.mode==='classique'||L.mode==='envers')h.push('Colorie les cases du côté vide ; leur reflet apparaît de l\'autre côté du miroir, là où sont les chiffres.');
-  else h.push('Colorie les cases du haut ; leur reflet apparaît en bas.');
-  if(L.numbers.length)h.push('Un chiffre sur une case grise dit combien de reflets coloriés la touchent, diagonales comprises.');
-  if(L.stars.some(x=>x))h.push('Une étoile doit être couverte par un reflet.');
-  if([...L.rows,...L.cols].some(v=>v==null))h.push('Un ? cache un chiffre.');
-  $('help').textContent=h.join(' ');
-  t0=Date.now();clearInterval(timer);timer=setInterval(tick,500);tick();
-  draw();
-}
-function tick(){if(done)return;const s=Math.floor((Date.now()-t0)/1000);$('tm').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-// Position à l'écran (ligne, colonne de la grille CSS, à partir de 1)
-function pos(kind,r,c){
-  const n=L.n,m=L.m;
-  if(L.mode==='portrait'){
-    if(kind==='P')return[1+r,1+c];
-    if(kind==='R')return[n+2+(n-1-r),1+c];
-    if(kind==='row')return[n+2+(n-1-r),m+1];
-    if(kind==='col')return[2*n+2,1+c];
-  }
-  if(L.mode==='envers'){
-    if(kind==='P')return[2+r,m+3+c];
-    if(kind==='R')return[2+r,2+(m-1-c)];
-    if(kind==='row')return[2+r,1];
-    if(kind==='col')return[1,2+(m-1-c)];
-  }
-  if(kind==='P')return[2+r,1+c];
-  if(kind==='R')return[2+r,m+2+(m-1-c)];
-  if(kind==='row')return[2+r,2*m+2];
-  return[1,m+2+(m-1-c)];
-}
-const at=(kind,r,c)=>{const[a,b]=pos(kind,r,c);return `grid-row:${a};grid-column:${b}`};
-function around(r,c){let k=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if((dr||dc)&&rr>=0&&rr<L.n&&cc>=0&&cc<L.m&&st[rr][cc]===1)k++}return k}
-function cls(v,k){return k==null?'q':v===k?'ok':v>k?'over':''}
-function draw(){
-  const n=L.n,m=L.m,port=L.mode==='portrait';
-  let h='';
-  for(let c=0;c<m;c++){const v=st.reduce((a,row)=>a+(row[c]===1),0),k=L.cols[c];h+=`<div class="k ${cls(v,k)}" style="${at('col',0,c)}">${k==null?'?':k}</div>`}
-  for(let r=0;r<n;r++){
-    const v=st[r].filter(x=>x===1).length,k=L.rows[r];
-    h+=`<div class="k ${cls(v,k)}" style="${at('row',r,0)}">${k==null?'?':k}</div>`;
-    for(let c=0;c<m;c++){
-      const s=st[r][c];
-      h+=`<div class="c P ${s===1?'f':s===2?'x':''}" tabindex="0" role="button" aria-label="Case ${r+1}, ${c+1}" data-r="${r}" data-c="${c}" style="${at('P',r,c)}"></div>`;
-      const num=L.numbers.find(x=>x.r===r&&x.c===c);
-      let cl='c R'+(bit(L.blocked[r],c)?' b':'')+(bit(L.stars[r],c)?' st':'')+(s===1?' f':'');
-      if(num){const a=around(r,c);cl+=' num '+(a===num.k?'ok':a>num.k?'over':'')}
-      h+=`<div class="${cl}" style="${at('R',r,c)}">${num?num.k:''}</div>`;
-    }
-  }
-  h+=port?`<div class="mir" style="grid-row:${n+1};grid-column:1/${m+1}"></div>`:`<div class="mir v" style="grid-row:2/span ${n};grid-column:${L.mode==='envers'?m+2:m+1}"></div>`;
-  board.innerHTML=h;
-}
-const PRAISE=[[0.5,'Incroyable !'],[0.8,'Super !'],[1.2,'Bien joué !'],[1e9,'Réussi !']];
-function hit(el){
-  if(done||!el||!el.classList.contains('P'))return;
-  const r=+el.dataset.r,c=+el.dataset.c;st[r][c]=(st[r][c]+1)%3;draw();
-  board.querySelector(`.P[data-r="${r}"][data-c="${c}"]`).focus({preventScroll:true});
-  if(st.every((row,r)=>row.every((v,c)=>(v===1)===!!bit(L.sol[r],c)))){
-    done=true;const s=Math.max(1,Math.round((Date.now()-t0)/1000));
-    const ref=8+L.difficulty*2.5;
-    $('wt').textContent=PRAISE.find(([k])=>s/ref<=k)[1];$('ws').textContent='Résolu en '+s+' s';
-    $('win').hidden=false;$('next').hidden=level>=LEVELS.length;if(!$('next').hidden)$('next').focus();
-  }
-}
-board.addEventListener('click',e=>hit(e.target.closest('.c')));
-board.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hit(e.target)}});
-$('reset').onclick=()=>{if(done)return;st=st.map(r=>r.map(()=>0));draw()};
-const go=d=>{const t=level+d;if(t>=1&&t<=LEVELS.length){level=t;start()}};
-$('next').onclick=()=>go(1);$('skip').onclick=()=>go(1);$('prev').onclick=()=>go(-1);
-$('jump').onchange=()=>{const i=LEVELS.findIndex(l=>l.world===$('jump').value);if(i>=0){level=i+1;start()}};
-addEventListener('resize',()=>{if(L){const port=L.mode==='portrait';board.style.setProperty('--s',size(port?L.m+1:2*L.m+1,port?2*L.n+1:L.n+1)+'px')}});
-try{level=Math.max(1,+localStorage.getItem('miroir-level')||1)}catch(e){}
-fetch('levels.json').then(r=>r.json()).then(l=>{
-  LEVELS=l;level=Math.min(level,l.length);
-  const ws=[...new Set(l.map(x=>x.world))];
-  $('jump').innerHTML=ws.map(w=>{const x=l.find(y=>y.world===w);return `<option value="${w}">Monde ${ws.indexOf(w)+1} : ${w} (${x.tier}, niveau ${x.id})</option>`}).join('');
-  start();
-}).catch(()=>{board.textContent='Impossible de charger les niveaux.'});
-}
-</script>
+<!-- Accueil -->
+<section id="home" class="screen">
+  <div class="sky">
+    <svg class="scene" viewBox="0 0 360 220" aria-hidden="true">
+      <defs>
+        <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb199"/><stop offset="1" stop-color="#ff7a59"/></linearGradient>
+        <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fc4ff"/><stop offset="1" stop-color="#c9dcff"/></linearGradient>
+      </defs>
+      <path d="M0 112 L70 52 L120 92 L170 40 L240 104 L290 66 L360 112 Z" fill="#b9cdf5"/>
+      <circle cx="268" cy="62" r="28" fill="url(#sun)"/>
+      <rect x="0" y="112" width="360" height="108" fill="url(#lake)"/>
+      <path d="M0 112 L70 172 L120 132 L170 184 L240 120 L290 158 L360 112 Z" fill="#b9cdf5" opacity=".55"/>
+      <ellipse cx="268" cy="162" rx="28" ry="22" fill="#ff9c80" opacity=".45"/>
+      <g stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"><path d="M40 140h40M200 150h52M110 196h60M262 200h44"/></g>
+      <rect x="0" y="110" width="360" height="4" fill="#fff" opacity=".9"/>
+    </svg>
+  </div>
+  <div class="homebox">
+    <h1 class="logo">Miroir<span aria-hidden="true">Miroir</span></h1>
+    <p class="tag">Colorie d'un côté, le reflet fait le reste.</p>
+    <button class="big" id="playBtn">Jouer</button>
+    <button class="soft" id="levelsBtn">Tous les niveaux</button>
+    <button class="link" id="settingsBtn">Réglages</button>
+  </div>
+</section>
+
+<!-- Liste des niveaux -->
+<section id="levels" class="screen" hidden>
+  <div class="bar"><button class="icon" data-back="home" aria-label="Retour">‹</button><h2>Niveaux</h2><span></span></div>
+  <div id="chapters"></div>
+</section>
+
+<!-- Jeu -->
+<section id="game" class="screen" hidden>
+  <div class="bar">
+    <button class="icon" data-back="levels" aria-label="Retour aux niveaux">‹</button>
+    <div class="ttl"><b id="gLevel">Niveau 1</b><span id="gWorld"></span></div>
+    <div id="hearts" aria-label="Vies"></div>
+  </div>
+  <div id="rules"></div>
+  <div class="boardwrap"><div id="board"></div></div>
+  <div class="tools" role="group" aria-label="Outil">
+    <button id="toolX" class="tool" aria-pressed="true"><span class="ix">✕</span>Croix</button>
+    <button id="toolF" class="tool" aria-pressed="false"><span class="if"></span>Colorier</button>
+  </div>
+  <p class="tiny" id="tip">Astuce : touche deux fois une case pour la colorier directement.</p>
+  <div class="actions">
+    <button class="soft" id="undoBtn">Annuler</button>
+    <button class="soft" id="hintBtn">Indice <span id="hintN"></span></button>
+    <button class="soft" id="restartBtn">Recommencer</button>
+  </div>
+</section>
+
+<!-- Fenêtres -->
+<div id="sheet" class="sheet" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="sheetT">
+    <div id="sheetArt"></div>
+    <h3 id="sheetT"></h3>
+    <div id="sheetB"></div>
+    <div id="sheetA" class="sheetA"></div>
+  </div>
+</div>
+
+<div id="settings" class="sheet" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="setT">
+    <h3 id="setT">Réglages</h3>
+    <label class="opt"><input type="checkbox" id="optAuto"> Croix automatiques quand une ligne est complète</label>
+    <label class="opt"><input type="checkbox" id="optVib"> Vibrations</label>
+    <label class="opt"><input type="checkbox" id="optAll"> Débloquer tous les niveaux (test)</label>
+    <div class="sheetA"><button class="big" id="setClose">Fermer</button></div>
+  </div>
+</div>
+
+<script src="game.js"></script>
 </body>
 </html>
