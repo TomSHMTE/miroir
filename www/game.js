@@ -7,8 +7,15 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 // ---------- Sauvegarde ----------
 const KEY = 'miroir-v1';
-let save = { done: {}, seen: {}, opts: { auto: true, vib: true, all: false } };
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) save = { ...save, ...s, opts: { ...save.opts, ...s.opts } }; } catch (e) {}
+let save = { v: 2, done: {}, seen: {}, opts: { auto: false, vib: true, all: false } };
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (s) {
+    save = { ...save, ...s, opts: { ...save.opts, ...s.opts } };
+    // Version 2 : les croix automatiques sont coupées par défaut, et les niveaux ont changé.
+    if (s.v !== 2) { save.v = 2; save.opts.auto = false; save.done = {}; }
+  }
+} catch (e) {}
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
 const buzz = ms => { if (save.opts.vib) try { navigator.vibrate?.(ms); } catch (e) {} };
 
@@ -20,10 +27,12 @@ document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click'
 // ---------- Niveaux ----------
 let LEVELS = [];
 const WORLD_TXT = {
-  Reflet: 'On colorie à gauche, le reflet apparaît à droite.',
-  Envers: 'On joue à droite. Arrivée des lanternes.',
-  Lac: 'Le miroir se couche : on joue en haut.',
-  Abysse: 'Tout se mélange. Pour les plus courageux.',
+  Reflet: 'On colorie d\'un côté, le reflet apparaît de l\'autre.',
+  Envers: 'Nouveau : on joue à droite.',
+  Lac: 'Nouveau : le miroir se couche, on joue en haut.',
+  Lanternes: 'Nouveau : les lanternes comptent les reflets autour d\'elles.',
+  Brume: 'Nouveau : des chiffres se cachent.',
+  'Étoiles': 'Nouveau : les étoiles doivent être couvertes.',
 };
 const unlocked = i => save.opts.all || i === 0 || !!save.done[LEVELS[i - 1].id];
 const nextLevel = () => { const i = LEVELS.findIndex(l => !save.done[l.id]); return i < 0 ? LEVELS.length - 1 : i; };
@@ -34,11 +43,12 @@ function drawLevels() {
   $('chapters').innerHTML = worlds.map((w, wi) => {
     const ls = LEVELS.map((l, i) => [l, i]).filter(([l]) => l.world === w);
     const got = ls.filter(([l]) => save.done[l.id]).length;
-    return `<div class="chap"><h3>${wi + 1}. ${esc(w)} · ${esc(ls[0][0].tier)}</h3><p>${esc(WORLD_TXT[w] || '')} ${got} sur ${ls.length} réussis.</p><div class="dots">` +
+    const open = ls.some(([, i]) => i === cur);
+    return `<details class="chap" ${open ? 'open' : ''}><summary><b>${wi + 1}. ${esc(w)}</b><span>niveaux ${ls[0][0].id} à ${ls.at(-1)[0].id} · ${got}/${ls.length} ★</span></summary><p>${esc(WORLD_TXT[w] || 'Tout se mélange.')}</p><div class="dots">` +
       ls.map(([l, i]) => {
         const ok = unlocked(i), st = save.done[l.id] || 0;
         return `<button class="dot ${i === cur ? 'cur' : ''} ${ok ? '' : 'lock'}" data-i="${i}" ${ok ? '' : 'disabled'} aria-label="Niveau ${l.id}${ok ? '' : ', verrouillé'}">${ok ? l.id : '🔒'}<small>${'★'.repeat(st)}</small></button>`;
-      }).join('') + '</div></div>';
+      }).join('') + '</div></details>';
   }).join('');
   const el = $('chapters').querySelector('.dot.cur');
   if (el) el.scrollIntoView({ block: 'center' });
@@ -74,6 +84,7 @@ const INTRO = {
      <p><b>Deux touches rapides</b> : la case est coloriée.</p>
      <p>Tu as <b>3 vies</b>. Une case coloriée par erreur en coûte une.</p>`],
   envers: ['Nouveau : à l\'envers', `<p>Cette fois, tu joues <b>à droite</b>. Les chiffres et le reflet sont à gauche.</p>`],
+  bas: ['Nouveau : sous le lac', `<p>Cette fois, tu joues <b>en bas</b> ; le reflet apparaît en haut.</p>`],
   portrait: ['Nouveau : le lac', `<p>Le miroir est couché, comme la surface d'un lac. Tu joues <b>en haut</b>, le reflet apparaît <b>en bas</b>.</p>`],
   lamp: ['Nouveau : les lanternes',
     `<div class="demo"><i style="background:var(--lamp);border:2px solid #f0d77a">2</i></div>
@@ -87,7 +98,8 @@ let L, idx, st, hearts, tool = 'X', undo, t0, hints, lastTap = null, over = fals
 const featuresOf = l => {
   const f = [];
   if (l.mode === 'envers') f.push('envers');
-  if (l.mode === 'portrait') f.push('portrait');
+  if (l.mode.startsWith('portrait')) f.push('portrait');
+  if (l.mode === 'portrait-envers') f.push('bas');
   if (l.numbers.length) f.push('lamp');
   if (l.stars.some(x => x)) f.push('star');
   if ([...l.rows, ...l.cols].some(v => v == null)) f.push('q');
@@ -115,7 +127,7 @@ function startLevel(i) {
 
 function drawRules() {
   const r = [];
-  const where = L.mode === 'portrait' ? 'Joue en haut' : L.mode === 'envers' ? 'Joue à droite' : 'Joue à gauche';
+  const where = { portrait: 'Joue en haut', 'portrait-envers': 'Joue en bas', envers: 'Joue à droite', classique: 'Joue à gauche' }[L.mode];
   r.push(`<span class="rule"><span class="mini" style="background:var(--fill)"></span>${where}</span>`);
   if (L.blocked.some(x => x)) r.push(`<span class="rule"><span class="mini" style="background:repeating-linear-gradient(45deg,#cfd6ef 0 4px,#eef2ff 4px 8px)"></span>Pas de reflet ici</span>`);
   if (L.numbers.length) r.push(`<span class="rule"><span class="mini" style="background:var(--lamp)">2</span>Reflets autour</span>`);
@@ -127,6 +139,12 @@ function drawRules() {
 // Position à l'écran (ligne, colonne de la grille CSS).
 function pos(kind, r, c) {
   const n = L.n, m = L.m;
+  if (L.mode === 'portrait-envers') {
+    if (kind === 'P') return [n + 3 + r, 1 + c];
+    if (kind === 'R') return [2 + (n - 1 - r), 1 + c];
+    if (kind === 'row') return [2 + (n - 1 - r), m + 1];
+    return [1, 1 + c];
+  }
   if (L.mode === 'portrait') {
     if (kind === 'P') return [1 + r, 1 + c];
     if (kind === 'R') return [n + 2 + (n - 1 - r), 1 + c];
@@ -147,7 +165,7 @@ function pos(kind, r, c) {
 const at = (k, r, c) => { const [a, b] = pos(k, r, c); return `grid-row:${a};grid-column:${b}`; };
 
 function layout() {
-  const port = L.mode === 'portrait', n = L.n, m = L.m;
+  const port = L.mode.startsWith('portrait'), n = L.n, m = L.m;
   const cols = port ? m + 1 : 2 * m + 1, rows = port ? 2 * n + 1 : n + 1;
   const b = $('board');
   const gap = cols > 11 || rows > 11 ? 3 : 5;
@@ -155,7 +173,8 @@ function layout() {
   b.style.gridTemplateColumns = port ? `repeat(${m + 1},var(--s))`
     : L.mode === 'envers' ? `var(--s) repeat(${m},var(--s)) 8px repeat(${m},var(--s))`
     : `repeat(${m},var(--s)) 8px repeat(${m},var(--s)) var(--s)`;
-  b.style.gridTemplateRows = port ? `repeat(${n},var(--s)) 8px repeat(${n},var(--s)) var(--s)` : `var(--s) repeat(${n},var(--s))`;
+  b.style.gridTemplateRows = L.mode === 'portrait' ? `repeat(${n},var(--s)) 8px repeat(${n},var(--s)) var(--s)`
+    : L.mode === 'portrait-envers' ? `var(--s) repeat(${n},var(--s)) 8px repeat(${n},var(--s))` : `var(--s) repeat(${n},var(--s))`;
   // Place disponible : la largeur de l'écran, et la hauteur laissée par le reste de l'écran.
   b.style.setProperty('--s', '10px');
   const g = $('game'), rest = g.scrollHeight - g.querySelector('.boardwrap').offsetHeight;
@@ -197,8 +216,8 @@ function draw(fx = {}) {
       h += `<div class="${rc}" style="${at('R', r, c)}" aria-hidden="true">${lamp ? lamp.k : ''}</div>`;
     }
   }
-  h += L.mode === 'portrait'
-    ? `<div class="mir h" style="grid-row:${n + 1};grid-column:1/${m + 1}"></div>`
+  h += L.mode === 'portrait' ? `<div class="mir h" style="grid-row:${n + 1};grid-column:1/${m + 1}"></div>`
+    : L.mode === 'portrait-envers' ? `<div class="mir h" style="grid-row:${n + 2};grid-column:1/${m + 1}"></div>`
     : `<div class="mir" style="grid-row:2/span ${n};grid-column:${L.mode === 'envers' ? m + 2 : m + 1}"></div>`;
   $('board').innerHTML = h;
   $('hintN').textContent = '(' + hints + ')';
