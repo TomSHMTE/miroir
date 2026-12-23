@@ -131,3 +131,24 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .demo i{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:20px}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Version et réglages */
+.ver{margin:-8px 0 6px;color:var(--soft);font-size:15px}
+.optT{margin:14px 0 0;text-align:left;font-weight:600;color:var(--ink)}
+#game{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+
+/* Le reflet repose sur de l'eau (lac) ou sur une vitre (miroir debout) */
+#board{position:relative}
+.water,.glass{border-radius:10px;margin:-4px}
+.water{background-color:#5f97e6;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='24'%3E%3Cpath d='M0 12 q7.5 -7 15 0 t15 0 t15 0 t15 0' fill='none' stroke='%23ffffff' stroke-opacity='.55' stroke-width='2'/%3E%3C/svg%3E"),linear-gradient(#8ab8f7,#4f86dc);background-size:60px 24px,100% 100%;animation:flow 6s linear infinite}
+@keyframes flow{to{background-position:60px 0,0 0}}
+.glass{background:repeating-linear-gradient(120deg,rgba(255,255,255,0) 0 22px,rgba(255,255,255,.55) 22px 26px,rgba(255,255,255,0) 26px 38px,rgba(255,255,255,.35) 38px 40px,rgba(255,255,255,0) 40px 90px),linear-gradient(135deg,#e7eef9,#aebfdb);border:3px solid #c9d3e6;box-shadow:inset 0 0 0 2px #fff}
+.shore{border-radius:3px;background:#2f5fae;box-shadow:0 -2px 0 #a9ccff}
+.frame{border-radius:3px;background:linear-gradient(90deg,#9aa7c2,#f4f6fb,#9aa7c2)}
+.R{background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.65)}
+.glass~.R{border-color:rgba(255,255,255,.9);background:rgba(255,255,255,.28)}
+.R.f{background:rgba(255,122,89,.85);border:1.5px solid rgba(255,255,255,.8);background-image:repeating-linear-gradient(var(--wave),transparent 0 5px,rgba(255,255,255,.45) 5px 7px)}
+.R.b{background:repeating-linear-gradient(45deg,rgba(255,255,255,.85) 0 4px,rgba(255,255,255,.12) 4px 8px);border:1.5px solid rgba(255,255,255,.85)}
+.R.b.f{background:var(--bad)}
+.R.lamp{background:var(--lamp);border:1.5px solid #f0d77a}
+.R.st::before{color:#ffd23f;text-shadow:0 0 2px #7a5a00}

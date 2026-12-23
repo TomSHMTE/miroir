@@ -5,15 +5,23 @@ const $ = id => document.getElementById(id);
 const bit = (x, c) => (x >> c) & 1;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// ---------- Version (deux présentations à faire tester) ----------
+// debout : miroir vertical, grilles étroites ; couche : lac, grilles larges.
+let VERSION = new URLSearchParams(location.search).get('v');
+try { if (VERSION !== 'debout' && VERSION !== 'couche') VERSION = localStorage.getItem('mirodoku-version'); } catch (e) {}
+if (VERSION !== 'debout' && VERSION !== 'couche') VERSION = 'couche';
+try { localStorage.setItem('mirodoku-version', VERSION); } catch (e) {}
+document.documentElement.dataset.version = VERSION;
+
 // ---------- Sauvegarde ----------
-const KEY = 'miroir-v1';
+const KEY = 'mirodoku-' + VERSION;
 let save = { v: 2, done: {}, seen: {}, opts: { auto: false, vib: true, all: false } };
 try {
   const s = JSON.parse(localStorage.getItem(KEY));
   if (s) {
     save = { ...save, ...s, opts: { ...save.opts, ...s.opts } };
     // Version 2 : les croix automatiques sont coupées par défaut, et les niveaux ont changé.
-    if (s.v !== 2) { save.v = 2; save.opts.auto = false; save.done = {}; }
+    if (s.v !== 2) { save.v = 2; save.opts.auto = false; }
   }
 } catch (e) {}
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
@@ -29,7 +37,6 @@ let LEVELS = [];
 const WORLD_TXT = {
   Reflet: 'On colorie d\'un côté, le reflet apparaît de l\'autre.',
   Envers: 'Nouveau : on joue de l\'autre côté du miroir.',
-  Lac: 'Nouveau : le miroir change de sens.',
   Lanternes: 'Nouveau : les lanternes comptent les reflets autour d\'elles.',
   Brume: 'Nouveau : des chiffres se cachent.',
   'Étoiles': 'Nouveau : les étoiles doivent être couvertes.',
@@ -122,7 +129,7 @@ function bestMode(l) {
 }
 
 function startLevel(i) {
-  idx = i; L = { ...LEVELS[i] }; L.mode = bestMode(L); over = false;
+  idx = i; L = { ...LEVELS[i] }; over = false;
   st = Array.from({ length: L.n }, () => new Array(L.m).fill(0));
   hearts = 3; undo = []; hints = 3; t0 = Date.now();
   $('gLevel').textContent = 'Niveau ' + L.id;
@@ -193,7 +200,7 @@ const at = (k, r, c) => { const [a, b] = pos(k, r, c); return `grid-row:${a};gri
 // Mise en page : le reflet est « tassé » le long du miroir (environ 70 %), comme un
 // reflet dans l'eau vu de biais. On ne le touche jamais, seule la grille de jeu a
 // besoin de grandes cases.
-const SQUASH = 0.7;
+const SQUASH = 0.6;
 function layout() {
   const n = L.n, m = L.m, port = L.mode.startsWith('portrait');
   const b = $('board');
@@ -210,12 +217,12 @@ function layout() {
   b.style.setProperty('--s', '10px'); b.style.setProperty('--r', '7px');
   const g = $('game'), rest = g.scrollHeight - g.querySelector('.boardwrap').offsetHeight;
   const tracksW = port ? m + 1 : 2 * m + 1, tracksH = port ? 2 * n + 1 : n + 1;
-  const W = Math.min(innerWidth, 560) - 28 - 2 * pad - (port ? 0 : 6) - gap * tracksW;
+  const W = Math.min(innerWidth, 600) - 16 - 2 * pad - (port ? 0 : 6) - gap * tracksW;
   const H = innerHeight - rest - 8 - 2 * pad - (port ? 6 : 0) - gap * tracksH;
   // Unités de taille le long de chaque axe (une case de jeu = 1, une case du reflet = SQUASH).
   const uW = port ? m + SQUASH : m + m * SQUASH + SQUASH;
   const uH = port ? n + n * SQUASH + SQUASH : n + SQUASH;
-  const s = Math.max(20, Math.floor(Math.min(72, W / uW, H / uH)));
+  const s = Math.max(20, Math.floor(Math.min(80, W / uW, H / uH)));
   b.style.setProperty('--s', s + 'px');
   b.style.setProperty('--r', Math.round(s * SQUASH) + 'px');
 }
@@ -252,9 +259,16 @@ function draw(fx = {}) {
       h += `<div class="${rc}" style="${at('R', r, c)}" aria-hidden="true">${lamp ? lamp.k : ''}</div>`;
     }
   }
-  h += L.mode === 'portrait' ? `<div class="mir h" style="grid-row:${n + 1};grid-column:1/${m + 1}"></div>`
-    : L.mode === 'portrait-envers' ? `<div class="mir h" style="grid-row:${n + 2};grid-column:1/${m + 1}"></div>`
-    : `<div class="mir" style="grid-row:2/span ${n};grid-column:${L.mode === 'envers' ? m + 2 : m + 1}"></div>`;
+  // Fond du reflet : de l'eau pour le lac, une vitre pour le miroir debout.
+  const back = L.mode === 'portrait' ? `grid-row:${n + 2}/span ${n};grid-column:1/span ${m}`
+    : L.mode === 'portrait-envers' ? `grid-row:2/span ${n};grid-column:1/span ${m}`
+    : L.mode === 'envers' ? `grid-row:2/span ${n};grid-column:2/span ${m}`
+    : `grid-row:2/span ${n};grid-column:${m + 2}/span ${m}`;
+  const mir = L.mode === 'portrait' ? `grid-row:${n + 1};grid-column:1/span ${m}`
+    : L.mode === 'portrait-envers' ? `grid-row:${n + 2};grid-column:1/span ${m}`
+    : `grid-row:2/span ${n};grid-column:${L.mode === 'envers' ? m + 2 : m + 1}`;
+  const port = L.mode.startsWith('portrait');
+  h = `<div class="${port ? 'water' : 'glass'}" style="${back}" aria-hidden="true"></div><div class="${port ? 'shore' : 'frame'}" style="${mir}" aria-hidden="true"></div>` + h;
   $('board').innerHTML = h;
   $('hintN').textContent = hints;
   $('hintBtn').disabled = !hints;
@@ -390,8 +404,14 @@ $('settingsBtn').onclick = () => {
   $('settings').hidden = false; $('setClose').focus();
 };
 for (const [id, k] of [['optAuto', 'auto'], ['optVib', 'vib'], ['optAll', 'all']]) $(id).onchange = () => { save.opts[k] = $(id).checked; persist(); };
+for (const v of ['debout', 'couche']) {
+  const el = $('ver-' + v);
+  el.checked = VERSION === v;
+  el.onchange = () => { if (el.checked) location.search = '?v=' + v; };
+}
+$('verName').textContent = VERSION === 'debout' ? 'Version miroir' : 'Version lac';
 $('setClose').onclick = () => { $('settings').hidden = true; };
 
 function homeLabel() { if (LEVELS.length) $('playBtn').textContent = Object.keys(save.done).length ? 'Jouer · niveau ' + LEVELS[nextLevel()].id : 'Jouer'; }
-fetch('levels.json').then(r => r.json()).then(l => { LEVELS = l; homeLabel(); }).catch(() => { $('playBtn').textContent = 'Erreur de chargement'; });
+fetch(`levels-${VERSION}.json`).then(r => r.json()).then(l => { LEVELS = l; homeLabel(); }).catch(() => { $('playBtn').textContent = 'Erreur de chargement'; });
 }

@@ -6,14 +6,20 @@ Puzzle mobile à niveaux : on colorie d'un côté du miroir, le reflet apparaît
 - `src/puzzle.js` : le moteur (solveur logique, contrôle d'unicité, générateur).
 - `scripts/make-levels.js` : fabrique `www/levels.json` (`npm run levels`).
 
+## Deux versions à tester
+
+- **Lac** (`?v=couche`) : miroir couché, on joue en haut, le reflet tombe dans l'eau. Grilles larges et basses.
+- **Miroir** (`?v=debout`) : miroir debout, on joue à gauche, le reflet est dans une vitre. Grilles étroites (4 colonnes au plus) et hautes.
+
+Chaque version a son pack : `www/levels-couche.json` et `www/levels-debout.json` (`node scripts/make-levels.js couche|debout`).
+
 ## Chapitres (1000 niveaux, 50 par chapitre)
 
-1. **Reflet** : le principe, miroir vertical.
-2. **Envers** : on joue à droite.
-3. **Lac** : miroir horizontal, on joue en haut.
-4. **Lanternes** : une case dont le chiffre compte les reflets coloriés autour d'elle.
-5. **Brume** : des chiffres cachés (`?`).
-6. **Étoiles** : des cases que le reflet doit couvrir.
-7. à 20. Tout se mélange (y compris « sous le lac » : on joue en bas), avec une difficulté qui monte en dents de scie.
+1. **Reflet** : le principe.
+2. **Envers** : on joue de l'autre côté du miroir.
+3. **Lanternes** : une case dont le chiffre compte les reflets coloriés autour d'elle.
+4. **Brume** : des chiffres cachés (`?`).
+5. **Étoiles** : des cases que le reflet doit couvrir.
+6. à 20. Tout se mélange, avec une difficulté qui monte en dents de scie.
 
-Les grilles de 6 colonnes et plus passent en hauteur pour garder des cases assez grandes sur téléphone.
+Le reflet est tassé (60 %) : on ne le touche jamais, seule la grille de jeu a besoin de grandes cases.
