@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#dfeaff">
-<title>Miroir</title>
+<title>Mirodoku</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -28,7 +28,7 @@
     </svg>
   </div>
   <div class="homebox">
-    <h1 class="logo">Miroir<span aria-hidden="true">Miroir</span></h1>
+    <h1 class="logo">Mirodoku<span aria-hidden="true">Mirodoku</span></h1>
     <p class="tag">Colorie d'un côté, le reflet fait le reste.</p>
     <button class="big" id="playBtn">Jouer</button>
     <button class="soft" id="levelsBtn">Tous les niveaux</button>
@@ -49,13 +49,13 @@
     <div class="ttl"><b id="gLevel">Niveau 1</b><span id="gWorld"></span></div>
     <div id="hearts" aria-label="Vies"></div>
   </div>
-  <div id="rules"></div>
+  <button id="rules" aria-label="Voir les règles du niveau"></button>
   <div class="boardwrap"><div id="board"></div></div>
   <div class="tools" role="group" aria-label="Outil">
     <button id="toolX" class="tool" aria-pressed="true"><span class="ix">✕</span>Croix</button>
     <button id="toolF" class="tool" aria-pressed="false"><span class="if"></span>Colorier</button>
   </div>
-  <p class="tiny" id="tip">Astuce : touche deux fois une case pour la colorier directement.</p>
+  <p class="tiny" id="tip">Touche deux fois une case pour la colorier.</p>
   <div class="actions">
     <button class="soft" id="undoBtn">Annuler</button>
     <button class="soft" id="hintBtn">Indice <span id="hintN"></span></button>

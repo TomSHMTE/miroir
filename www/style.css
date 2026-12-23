@@ -26,8 +26,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .sky{width:100%;background:#dfeaff;display:flex;justify-content:center;padding-top:env(safe-area-inset-top,0px)}
 .scene{width:min(100%,560px);height:auto;display:block}
 .homebox{display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 16px 24px}
-.logo{position:relative;font-size:64px;line-height:1;margin:8px 0 34px;font-weight:700;color:var(--ink);letter-spacing:.5px}
-.logo span{position:absolute;left:0;top:100%;transform:scaleY(-1);transform-origin:top;color:#9fb6ef;opacity:.5;-webkit-mask-image:linear-gradient(to top,#000 0%,transparent 75%);mask-image:linear-gradient(to top,#000 0%,transparent 75%)}
+.logo{position:relative;font-size:clamp(48px,14vw,64px);line-height:1;margin:8px 0 34px;font-weight:700;color:var(--ink);letter-spacing:.5px}
+.logo span{position:absolute;left:0;top:100%;transform:scaleY(-1);transform-origin:center;color:#9fb6ef;opacity:.5;-webkit-mask-image:linear-gradient(to top,#000 0%,transparent 75%);mask-image:linear-gradient(to top,#000 0%,transparent 75%)}
 .tag{margin:0 0 14px;color:var(--soft);font-size:19px;text-align:center}
 
 /* Barres */
@@ -59,12 +59,15 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .dot.lock{background:#edf0fb;color:#b4bad6;border-color:#e1e5f5}
 
 /* Règles */
-#rules{width:100%;max-width:560px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0 4px}
+#rules{display:flex;align-items:center;gap:6px;margin:8px 0 2px;min-height:44px;padding:4px 14px;border-radius:22px;background:var(--card);border:2px solid var(--edge)}
+#rules .rl{font-size:16px;font-weight:600;color:var(--soft);margin-left:4px;text-decoration:underline}
+.rlist p{display:flex;gap:12px;align-items:center;text-align:left;color:var(--ink);margin:10px 0}
+.rlist .mini{width:30px;height:30px;font-size:16px}
 .rule{display:flex;align-items:center;gap:6px;background:var(--card);border:2px solid var(--edge);border-radius:14px;padding:2px 9px;font-size:14px;color:var(--soft)}
-.rule .mini{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--ink);flex:none}
+.mini{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--ink);flex:none;background:var(--tile);border:1px solid var(--edge)}
 
 /* Plateau */
-.boardwrap{flex:1 0 auto;display:flex;align-items:center;justify-content:center;width:100%;padding:8px 0}
+.boardwrap{flex:1 0 auto;display:flex;align-items:center;justify-content:center;width:100%;padding:4px 0}
 #board{display:grid;gap:5px;padding:12px;background:var(--card);border-radius:24px;box-shadow:0 6px 0 #d3dbf3;touch-action:manipulation}
 .c{width:var(--s);height:var(--s);border-radius:calc(var(--s)*.22);display:grid;place-items:center;position:relative;font-weight:700;font-size:calc(var(--s)*.46)}
 .P{background:var(--tile);border:2px solid var(--edge);cursor:pointer}
@@ -94,13 +97,13 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .mir.h{background:linear-gradient(var(--mir1),var(--mir2),var(--mir1))}
 
 /* Outils */
-.tools{display:flex;gap:10px;margin-top:6px}
-.tool{min-height:58px;min-width:130px;padding:0 18px;border-radius:29px;background:var(--card);border:3px solid var(--edge);font-weight:700;font-size:19px;display:flex;align-items:center;justify-content:center;gap:10px}
+.tools{display:flex;gap:10px;margin-top:4px}
+.tool{min-height:54px;min-width:130px;padding:0 18px;border-radius:29px;background:var(--card);border:3px solid var(--edge);font-weight:700;font-size:19px;display:flex;align-items:center;justify-content:center;gap:10px}
 .tool[aria-pressed=true]{border-color:#4f6bff;background:#eef1ff}
 .ix{color:var(--x);font-size:22px}
 .if{width:22px;height:22px;border-radius:6px;background:var(--fill);display:inline-block}
 .tiny{margin:8px 0 0;color:var(--soft);font-size:15px;text-align:center}
-.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
 .actions .soft{min-height:48px;font-size:16px;padding:0 16px}
 
 /* Fenêtres */

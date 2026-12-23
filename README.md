@@ -1,4 +1,4 @@
-# Miroir
+# Mirodoku
 
 Puzzle mobile à niveaux : on colorie d'un côté du miroir, le reflet apparaît de l'autre.
 

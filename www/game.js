@@ -125,16 +125,27 @@ function startLevel(i) {
   })();
 }
 
-function drawRules() {
-  const r = [];
-  const where = { portrait: 'Joue en haut', 'portrait-envers': 'Joue en bas', envers: 'Joue à droite', classique: 'Joue à gauche' }[L.mode];
-  r.push(`<span class="rule"><span class="mini" style="background:var(--fill)"></span>${where}</span>`);
-  if (L.blocked.some(x => x)) r.push(`<span class="rule"><span class="mini" style="background:repeating-linear-gradient(45deg,#cfd6ef 0 4px,#eef2ff 4px 8px)"></span>Pas de reflet ici</span>`);
-  if (L.numbers.length) r.push(`<span class="rule"><span class="mini" style="background:var(--lamp)">2</span>Reflets autour</span>`);
-  if (L.stars.some(x => x)) r.push(`<span class="rule"><span class="mini" style="color:var(--star)">★</span>À couvrir</span>`);
-  if ([...L.rows, ...L.cols].some(v => v == null)) r.push(`<span class="rule"><span class="mini" style="color:#b4bad6">?</span>Chiffre caché</span>`);
-  $('rules').innerHTML = r.join('');
+// Règles du niveau : une seule ligne d'icônes ; un appui ouvre l'explication complète.
+const RULES = {
+  where: () => [`<span class="mini" style="background:var(--fill)"></span>`, { portrait: 'Tu joues en haut, le reflet apparaît en bas.', 'portrait-envers': 'Tu joues en bas, le reflet apparaît en haut.', envers: 'Tu joues à droite, le reflet apparaît à gauche.', classique: 'Tu joues à gauche, le reflet apparaît à droite.' }[L.mode]],
+  count: () => [`<span class="mini">3</span>`, 'Les chiffres disent combien de cases colorier dans chaque ligne et chaque colonne.'],
+  blocked: () => [`<span class="mini" style="background:repeating-linear-gradient(45deg,#cfd6ef 0 4px,#eef2ff 4px 8px)"></span>`, 'Le reflet ne doit jamais tomber sur une case rayée.'],
+  lamp: () => [`<span class="mini" style="background:var(--lamp)">2</span>`, 'Une lanterne compte les reflets coloriés qui la touchent, sur les 8 cases autour.'],
+  star: () => [`<span class="mini" style="color:var(--star)">★</span>`, 'Une étoile doit être couverte par un reflet.'],
+  q: () => [`<span class="mini" style="color:#b4bad6">?</span>`, 'Un ? cache un chiffre.'],
+};
+function levelRules() {
+  const k = ['where', 'count'];
+  if (L.blocked.some(x => x)) k.push('blocked');
+  if (L.numbers.length) k.push('lamp');
+  if (L.stars.some(x => x)) k.push('star');
+  if ([...L.rows, ...L.cols].some(v => v == null)) k.push('q');
+  return k.map(x => RULES[x]());
 }
+function drawRules() {
+  $('rules').innerHTML = levelRules().map(([ic]) => ic).join('') + '<span class="rl">Règles</span>';
+}
+$('rules').onclick = () => sheet('Règles du niveau', '<div class="rlist">' + levelRules().map(([ic, t]) => `<p>${ic}<span>${esc(t)}</span></p>`).join('') + '</div>', [['Compris !', 'big']]);
 
 // Position à l'écran (ligne, colonne de la grille CSS).
 function pos(kind, r, c) {
@@ -168,19 +179,20 @@ function layout() {
   const port = L.mode.startsWith('portrait'), n = L.n, m = L.m;
   const cols = port ? m + 1 : 2 * m + 1, rows = port ? 2 * n + 1 : n + 1;
   const b = $('board');
-  const gap = cols > 11 || rows > 11 ? 3 : 5;
-  b.style.gap = gap + 'px';
+  const big = cols > 11 || rows > 11;
+  const gap = big ? 3 : 5, pad = big ? 8 : 12;
+  b.style.gap = gap + 'px'; b.style.padding = pad + 'px';
   b.style.gridTemplateColumns = port ? `repeat(${m + 1},var(--s))`
-    : L.mode === 'envers' ? `var(--s) repeat(${m},var(--s)) 8px repeat(${m},var(--s))`
-    : `repeat(${m},var(--s)) 8px repeat(${m},var(--s)) var(--s)`;
-  b.style.gridTemplateRows = L.mode === 'portrait' ? `repeat(${n},var(--s)) 8px repeat(${n},var(--s)) var(--s)`
-    : L.mode === 'portrait-envers' ? `var(--s) repeat(${n},var(--s)) 8px repeat(${n},var(--s))` : `var(--s) repeat(${n},var(--s))`;
+    : L.mode === 'envers' ? `var(--s) repeat(${m},var(--s)) 6px repeat(${m},var(--s))`
+    : `repeat(${m},var(--s)) 6px repeat(${m},var(--s)) var(--s)`;
+  b.style.gridTemplateRows = L.mode === 'portrait' ? `repeat(${n},var(--s)) 6px repeat(${n},var(--s)) var(--s)`
+    : L.mode === 'portrait-envers' ? `var(--s) repeat(${n},var(--s)) 6px repeat(${n},var(--s))` : `var(--s) repeat(${n},var(--s))`;
   // Place disponible : la largeur de l'écran, et la hauteur laissée par le reste de l'écran.
   b.style.setProperty('--s', '10px');
   const g = $('game'), rest = g.scrollHeight - g.querySelector('.boardwrap').offsetHeight;
-  const W = Math.min(innerWidth, 560) - 28 - 24 - 8 - gap * cols;
-  const H = innerHeight - rest - 16 - 24 - 8 - gap * rows;
-  const s = Math.max(18, Math.floor(Math.min(64, W / cols, H / rows)));
+  const W = Math.min(innerWidth, 560) - 28 - 2 * pad - 6 - gap * cols;
+  const H = innerHeight - rest - 8 - 2 * pad - 6 - gap * rows;
+  const s = Math.max(18, Math.floor(Math.min(68, W / cols, H / rows)));
   b.style.setProperty('--s', s + 'px');
 }
 addEventListener('resize', () => { if (L && !$('game').hidden) layout(); });
