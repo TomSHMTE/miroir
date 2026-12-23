@@ -126,21 +126,43 @@ h2,h3,.big,.soft,.ttl,.k,.c b,.dock,.logo{font-family:Fredoka,"Segoe UI",system-
 .q.no.xx::after,.q.lamp.xx::after{display:none}
 .q.twin{box-shadow:0 0 0 3px var(--twin)!important}
 .q>.st{inset:0;margin:auto;width:min(80%,40px);height:min(86%,40px);color:var(--star)}
-.k{display:grid;place-items:center;font-weight:700;font-size:var(--fc);line-height:1;color:var(--clue);position:relative}
-.k.onbank{color:var(--bankInk);font-size:var(--fb)}
-.k.onland{color:var(--onland)}
-.k>span{display:grid;place-items:center;min-width:1.300em;height:1.300em;border-radius:.65em;transition:background .2s,color .2s}
-.k.ok>span{background:var(--okB);color:var(--okI)}
-.k.hid{opacity:.72}
+/* Chiffres : une étiquette foncée, avec une pointe vers les cases qu'elle compte */
+.k{--tb:var(--tab);--ti:var(--tabI);display:grid;place-items:center;font-weight:700;font-size:var(--fc);line-height:1;color:var(--ti);position:relative}
+.k.onbank{--tb:var(--btab,var(--tab));--ti:var(--btabI,var(--tabI));font-size:var(--fb)}
+.k>span{display:grid;place-items:center;position:relative;width:min(100% - 2px,50px);height:min(100% - 2px,44px);border-radius:10px;background:var(--tb);transition:background .2s,color .2s,scale .15s}
+.k.onbank>span{width:min(100% - 6px,50px);height:min(100% - 8px,44px)}
+.k::before{content:"";position:absolute;width:14px;height:8px;background:var(--tb);clip-path:polygon(50% 0,100% 100%,0 100%);transition:background .2s}
+.co>.k.onbank::before{top:-3px;left:calc(50% - 7px)}
+.co.fl>.k.onbank::before{top:auto;bottom:-3px;rotate:180deg}
+.de>.k.onbank::before{left:-6px;top:calc(50% - 4px);rotate:-90deg}
+.de.fl>.k.onbank::before{left:auto;right:-6px;rotate:90deg}
+.co>.k:not(.onbank)::before{left:-9px;top:calc(50% - 4px);rotate:-90deg}
+.de>.k:not(.onbank)::before{bottom:-6px;left:calc(50% - 7px);rotate:180deg}
+.k.ok{--tb:var(--okB);--ti:var(--okI)}
+.k.hid{--tb:var(--htab,color-mix(in srgb,var(--tab) 45%,transparent))}
+.k.onbank.hid{--tb:var(--hbtab,color-mix(in srgb,var(--btab,var(--tab)) 55%,transparent))}
+.k.hot>span{scale:1.120;box-shadow:0 0 0 3px var(--ring,#fff)}
+.k.hot{z-index:3}
+.mini .k::before,.sam .k::before{display:none}
+.mini .k>span{border-radius:5px}
+.mini .k.onbank>span{height:calc(100% - 4px)}
+/* Présentation : une ligne et son chiffre s'éclairent, puis une colonne et le sien */
+.dr,.dc{--dl:0s;z-index:2}
+.dc{--dl:-2.200s}
+.p.dr::after,.p.dc::after{content:"";position:absolute;inset:-2px;border-radius:inherit;box-shadow:0 0 0 4px var(--accent);animation:demo 4.400s var(--dl) infinite}
+.p.dr.dc::after{animation:none}
+.k.dr>span,.k.dc>span{animation:demo 4.400s var(--dl) infinite}
+.k.dr>span{--dl:0s}
+@keyframes demo{0%,46%{box-shadow:0 0 0 4px var(--accent)}50%,96%{box-shadow:0 0 0 0 transparent}}
 .bd.win>.p.on>i,.bd.win>.q.on>i{animation:cheer .55s var(--d,0s) both}
 @keyframes cheer{40%{scale:1.180}}
 
 /* Chiffres marqués : un trait = cases collées, des points = cases séparées */
-.k.kd{align-content:center;gap:2px}
-.k.kd>span{height:1.080em;border-radius:.54em}
-.k u{display:block;width:28px;height:8px;text-decoration:none}
+.k.kd>span{align-content:center;padding-bottom:9px}
+.k.kd>u{position:absolute;bottom:max(5px,50% - 17px);left:50%;translate:-50% 0;width:26px;height:6px;text-decoration:none;color:var(--ti)}
+.k.onbank.kd>u{bottom:8px}
 .k u.glued{border-radius:4px;background:currentColor}
-.k u.apart{background:radial-gradient(circle closest-side,currentColor 92%,transparent) 0 0/10px 8px repeat-x;width:30px}
+.k u.apart{background:radial-gradient(circle closest-side,currentColor 92%,transparent) 0 0/9px 6px repeat-x;width:27px}
 
 /* Courant : une bande où défilent des flèches, dans le sens du décalage */
 .flow{position:relative;overflow:hidden;border-radius:12px;background:var(--cur,rgba(255,255,255,.2))}
@@ -199,7 +221,7 @@ h2,h3,.big,.soft,.ttl,.k,.c b,.dock,.logo{font-family:Fredoka,"Segoe UI",system-
 .rlist div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:center;font-size:18px;line-height:1.300}
 .sam{position:relative;width:52px;height:46px;border-radius:12px;overflow:hidden;display:block}
 .sam .bd{inset:3px;display:block;--rad:9px;--fl:24px;--fc:27px;--fb:27px}
-.sam.dry{background:var(--land)}.sam.wet{background:var(--pool)}
+.sam.bar{background:var(--bank)}.sam.dry{background:var(--land)}.sam.wet{background:var(--pool)}
 .setl{display:grid;text-align:left}
 .setl label{display:flex;gap:14px;align-items:center;min-height:62px;font-size:18px;line-height:1.250;border-top:1px solid var(--edge)}
 .setl label:first-child{border-top:0}

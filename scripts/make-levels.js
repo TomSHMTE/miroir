@@ -1,27 +1,18 @@
 // Fabrique les niveaux : node scripts/make-levels.js
 //   www/levels.json         1000 niveaux, 20 chapitres de 50, miroirs couché et debout mêlés
+// Au-delà, le jeu fabrique la suite tout seul (www/infini.js).
 //   www/levels-essais.json  grilles d'essai des mécaniques difficiles (?essais)
 // Les formes sont choisies pour que chaque case à toucher fasse au moins 48 px
 // sur un téléphone courant. Exception voulue : les « grands miroirs », un niveau
 // sur 10 à partir du 510.
 import { writeFileSync } from 'node:fs';
-import { generate, rng, solveLogically, countSolutions, popcount } from '../src/puzzle.js';
+import { rng, solveLogically, countSolutions } from '../www/puzzle.js';
+import { PER, S, lerp, pick, both, flips, tier, pack, best as bestOf } from '../www/infini.js';
 
-const PER = 50, BIG_FROM = 510;
-const lerp = (a, b, t) => a + (b - a) * t;
-const pick = (arr, t) => arr[Math.min(arr.length - 1, Math.floor(t * arr.length))];
+const BIG_FROM = 510;
 
-// Formes [lignes, colonnes] : [miroir couché, miroir debout].
-const S = {
-  debut: [[[3, 3], [3, 4], [3, 4], [4, 4], [4, 4], [4, 5], [4, 5], [5, 5]], [[3, 3], [4, 3], [5, 3], [5, 3], [6, 3], [7, 3], [8, 3]]],
-  court: [[[4, 4], [4, 5], [5, 5]], [[5, 3], [6, 3], [7, 3], [8, 3]]],
-  moyen: [[[4, 5], [5, 5], [5, 6]], [[6, 3], [7, 3], [8, 3], [9, 3]]],
-  long: [[[5, 5], [5, 6], [5, 6]], [[8, 3], [9, 3], [9, 3]]],
-  grand: [[[6, 7], [6, 7], [7, 7], [7, 8]], [[10, 4], [11, 4], [12, 4], [11, 5]]],
-};
 // Chaque chapitre : formes, sens (co) et côté (flip) du niveau i, options, et le
 // nombre de raisonnements « et si » visé au début puis à la fin.
-const both = i => i % 2 === 0, flips = i => (i >> 1) % 2;
 const INTRO = [
   { name: 'Reflet', shape: S.debut, co: () => true, flip: () => 0, opt: () => ({}), aim: [0, 0] },
   { name: 'Vitre', shape: S.debut, co: i => i < 20 ? false : both(i), flip: () => 0, opt: () => ({}), aim: [0, 0] },
@@ -39,30 +30,7 @@ const CHAPTERS = [...INTRO, ...NAMES.map((name, b) => {
 })];
 
 const seen = new Set();
-// Tire plusieurs grilles et garde celle dont la dureté est la plus proche du but.
-function best(rand, [n, m], co, opt, aim, tries) {
-  let top = null;
-  for (let k = 0; k < tries; k++) {
-    const p = generate(n, m, rand, { ...opt, co });
-    if (!p) continue;
-    const key = JSON.stringify([co, p.sol, p.blocked, p.rows, p.cols]);
-    if (seen.has(key)) continue;
-    const gap = Math.abs(p.steps - aim);
-    if (!top || gap < top.gap || (gap === top.gap && p.difficulty > top.p.difficulty)) top = { gap, p, key };
-    if (top.gap < 0.5 && k > tries / 3) break;
-  }
-  if (!top) throw new Error(`Aucune grille ${n}x${m}`);
-  seen.add(top.key);
-  return top.p;
-}
-
-const tier = d => d < 25 ? 'Facile' : d < 45 ? 'Moyen' : d < 80 ? 'Difficile' : d < 130 ? 'Très difficile' : 'Expert';
-const some = a => a && a.some(x => x);
-const pack = p => ({
-  co: p.co ? 1 : 0, n: p.n, m: p.m, rows: p.rows, cols: p.cols,
-  ...(some(p.rowK) || some(p.colK) ? { rowK: p.rowK, colK: p.colK } : {}), ...(some(p.shift) ? { shift: p.shift } : {}),
-  blocked: p.blocked, stars: p.stars, numbers: p.numbers, sol: p.sol, steps: p.steps, difficulty: p.difficulty,
-});
+const best = (rand, shape, co, opt, aim, tries) => bestOf(rand, shape, co, opt, aim, tries, seen);
 let checked = 0, skipped = 0;
 function check(p) {
   if (!solveLogically(p).solved) throw new Error('Grille non résoluble');

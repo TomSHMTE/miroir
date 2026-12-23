@@ -48,6 +48,48 @@ function loadPack() {
   return loading;
 }
 
+// ---------- La suite sans fin (www/infini.js) ----------
+// Après le dernier niveau du pack, le téléphone fabrique les grilles lui-même. Le
+// numéro du niveau sert de graine : tout le monde a la même grille, sans connexion.
+const AHEAD = 5, INF = 'mirodoku-infini';
+let ENDLESS = null, about = null, worker = null; // ENDLESS : grilles déjà faites, par numéro
+const asked = new Map();
+async function readyEndless() {
+  if (ENDLESS) return;
+  const mod = await import('./infini.js');
+  about = mod.about;
+  const kept = store.get(INF);
+  ENDLESS = kept?.v === mod.VERSION ? kept.levels : {};
+  readyEndless.v = mod.VERSION;
+  try {
+    worker = new Worker('fabrique.js', { type: 'module' });
+    worker.onmessage = ({ data: { id, level } }) => { asked.get(id)?.(level); };
+    worker.onerror = () => { worker = null; for (const [id, ok] of asked) ok(mod.endless(id)); };
+  } catch (e) { worker = null; }
+  readyEndless.make = mod.endless;
+}
+async function endlessLevel(id) {
+  await readyEndless();
+  if (ENDLESS[id]) return ENDLESS[id];
+  const l = await new Promise(ok => {
+    const before = asked.get(id);
+    asked.set(id, x => { before?.(x); ok(x); });
+    if (!worker) setTimeout(() => asked.get(id)(readyEndless.make(id)), 30); else if (!before) worker.postMessage(id);
+  }) ?? readyEndless.make(id);
+  asked.delete(id);
+  ENDLESS[id] = l;
+  // On ne garde que les grilles utiles : celles autour du niveau en cours.
+  const ids = Object.keys(ENDLESS).map(Number).sort((a, b) => Math.abs(a - id) - Math.abs(b - id));
+  for (const x of ids.slice(3 * AHEAD)) delete ENDLESS[x];
+  store.set(INF, { v: readyEndless.v, levels: ENDLESS });
+  return l;
+}
+// Prépare en douce les grilles suivantes, pour ne jamais attendre.
+async function prepare(id) {
+  for (let k = Math.max(id + 1, LEVELS.length + 1); k <= id + AHEAD; k++) await endlessLevel(k);
+}
+const levelAt = i => LEVELS[i] || ENDLESS?.[i + 1];
+
 // ---------- Plateau : même fabrication pour le jeu et pour les aperçus ----------
 // Emplacement (ligne, colonne) de chaque élément. Les chiffres d'un sens sont
 // posés sur la ligne du miroir, pour laisser toute la place aux cases.
@@ -106,11 +148,15 @@ function build(bd, l, theme, { mini = false, both = false } = {}) {
         (lamp ? use(t.lamp) + `<b>${lamp.k}</b>` : no ? use(t.no[side], 'no') : `<i>${refArt(r, c)}</i>${star ? use('i-star', 'st') : ''}`) + '</div>';
     }
   }
-  bd.className = `bd t-${theme} ${co ? 'co' : 'de'}`;
+  bd.className = `bd t-${theme} ${co ? 'co' : 'de'} ${l.flip ? 'fl' : ''}`;
   bd.innerHTML = h;
   bd.P = [...bd.querySelectorAll(':scope>.p')];
   bd.Q = [...bd.querySelectorAll(':scope>.q')];
   bd.K = [...bd.querySelectorAll(':scope>.k')];
+  if (l.demo) for (const [cls, on, key] of [['dr', (r, c) => r === l.demo[0], 'row' + l.demo[0]], ['dc', (r, c) => c === l.demo[1], 'col' + l.demo[1]]]) {
+    bd.P.forEach((e, i) => { if (on(Math.floor(i / m), i % m)) e.classList.add(cls); });
+    bd.K.forEach(e => { if (e.dataset.k === key) e.classList.add(cls); });
+  }
 }
 
 // Reflets coloriés autour d'une case, du côté du reflet.
@@ -139,7 +185,7 @@ function paint(bd, l, st) {
 
 // Calcule les plus grandes cases possibles dans W x H, puis place le plateau et
 // le décor. Les cases peuvent s'étirer un peu pour occuper toute la place.
-function fit(bd, sc, l, box, { K = 32, M = 38, gap = 5, max = 104, ratio = 1.4 } = {}) {
+function fit(bd, sc, l, box, { K = 34, M = 42, gap = 5, max = 104, ratio = 1.4 } = {}) {
   const { n, m, flip, co } = l;
   if (l.rowK || l.colK) { K += 6; M += 8; } // place pour la marque sous le chiffre
   let w, h;
@@ -158,8 +204,8 @@ function fit(bd, sc, l, box, { K = 32, M = 38, gap = 5, max = 104, ratio = 1.4 }
   bd.style.width = bw + 'px'; bd.style.height = bh + 'px';
   bd.style.setProperty('--fl', Math.min(32, w * 0.76, h * 0.7).toFixed(1) + 'px');
   // Chiffres : ceux de la ligne du miroir, puis ceux du côté du reflet.
-  bd.style.setProperty('--fb', Math.min(28, M * 0.72, (co ? w : h) * 0.76).toFixed(1) + 'px');
-  bd.style.setProperty('--fc', Math.min(28, K * 0.86, (co ? h + gap : w + gap) * 0.76).toFixed(1) + 'px');
+  bd.style.setProperty('--fb', Math.min(29, M * 0.72, (co ? w : h) * 0.8).toFixed(1) + 'px');
+  bd.style.setProperty('--fc', Math.min(29, K * 0.84, (co ? h : w) * 0.72).toFixed(1) + 'px');
   // Décor : la ligne du miroir traverse tout l'écran.
   const cut = (co ? y0 : x0) + count * (a + gap), [land, pool, bank] = sc.children;
   const first = flip ? pool : land, second = flip ? land : pool;
@@ -178,7 +224,7 @@ function mini(el, theme, l = SAMPLE) {
   build(bd, l, theme, { mini: true });
   paint(bd, l, l.st);
   const W = el.clientWidth || 170, H = el.clientHeight || 176;
-  fit(bd, sc, l, { x: 8, y: 7, w: W - 16, h: H - 14 }, { K: 17, M: 20, gap: 3, max: 46 });
+  fit(bd, sc, l, { x: 8, y: 7, w: W - 16, h: H - 14 }, { K: 19, M: 23, gap: 3, max: 46 });
 }
 // Une case seule, pour les règles et la barre d'outils.
 function swatch(kind) {
@@ -215,7 +261,7 @@ function applyTheme() {
   $('toolName').textContent = T().verb;
 }
 function homeLabel() {
-  if (LEVELS.length) $('playBtn').textContent = Object.keys(done).length ? 'Jouer le niveau ' + LEVELS[nextLevel()].id : 'Jouer';
+  if (LEVELS.length) $('playBtn').textContent = Object.keys(done).length ? 'Jouer le niveau ' + (nextLevel() + 1) : 'Jouer';
 }
 
 // ---------- Ambiances (?choix) : le style de base et les futurs packs ----------
@@ -253,24 +299,34 @@ const WORLD_TXT = {
   Brume: 'Nouveau : des chiffres se cachent.',
   'Étoiles': 'Nouveau : les étoiles doivent être couvertes.',
 };
-const unlocked = i => set.all || i === 0 || !!done[LEVELS[i - 1].id];
-const nextLevel = () => { const i = LEVELS.findIndex(l => !done[l.id]); return i < 0 ? LEVELS.length - 1 : i; };
+const isDone = i => !!done[i + 1];
+const unlocked = i => set.all || i === 0 || isDone(i - 1);
+function nextLevel() { let i = 0; while (isDone(i)) i++; return i; }
 
+const CHAP = 50;
 async function drawLevels() {
   await loading;
   if (!LEVELS.length) { $('chapters').innerHTML = '<p>Les niveaux ne se chargent pas. Vérifie ta connexion, puis reviens ici.</p>'; return; }
-  const worlds = [...new Set(LEVELS.map(l => l.world))], cur = nextLevel();
-  const dots = w => LEVELS.map((l, i) => l.world !== w ? '' : unlocked(i)
-    ? `<button class="dot ${i === cur ? 'cur' : ''} ${l.big ? 'grand' : ''}" data-i="${i}" aria-label="Niveau ${l.id}${l.big ? ', grand miroir' : ''}">${l.id}${done[l.id] ? `<i>${use('i-star').repeat(done[l.id])}</i>` : ''}</button>`
-    : `<button class="dot lock ${l.big ? 'grand' : ''}" disabled aria-label="Niveau ${l.id}, verrouillé">${use('i-lock')}</button>`).join('');
-  $('chapters').innerHTML = worlds.map((w, i) => {
-    const ls = LEVELS.filter(l => l.world === w), got = ls.filter(l => done[l.id]).length;
-    return `<details class="chap" data-w="${esc(w)}"><summary><b>${i + 1}. ${esc(w)}</b><span>${got ? `${got} sur ${ls.length}` : `${ls[0].id} à ${ls.at(-1).id}`}</span></summary><p>${esc(WORLD_TXT[w] || 'Tout se mélange, et ça se corse.')}</p><div class="dots"></div></details>`;
+  await readyEndless().catch(() => {});
+  // Le pack, puis les chapitres sans fin : on montre toujours celui qui vient.
+  const cur = nextLevel(), last = Math.max(...Object.keys(done).map(Number), cur + 1);
+  const total = about ? Math.max(LEVELS.length / CHAP + 1, Math.floor((last - 1) / CHAP) + 2) : LEVELS.length / CHAP;
+  const info = i => LEVELS[i] || about(i + 1);
+  const dots = k => range(CHAP).map(x => {
+    const i = k * CHAP + x, id = i + 1, big = info(i).big;
+    return unlocked(i)
+      ? `<button class="dot ${i === cur ? 'cur' : ''} ${big ? 'grand' : ''}" data-i="${i}" aria-label="Niveau ${id}${big ? ', grand miroir' : ''}">${id}${done[id] ? `<i>${use('i-star').repeat(done[id])}</i>` : ''}</button>`
+      : `<button class="dot lock ${big ? 'grand' : ''}" disabled aria-label="Niveau ${id}, verrouillé">${use('i-lock')}</button>`;
+  }).join('');
+  $('chapters').innerHTML = range(total).map(k => {
+    const l = info(k * CHAP), got = range(CHAP).filter(x => isDone(k * CHAP + x)).length;
+    const txt = l.txt ? 'L\'aventure continue sans fin. ' + l.txt : WORLD_TXT[l.world] || 'Tout se mélange, et ça se corse.';
+    return `<details class="chap" data-w="${esc(l.world)}" data-k="${k}"><summary><b>${k + 1}. ${esc(l.world)}</b><span>${got ? `${got} sur ${CHAP}` : `${k * CHAP + 1} à ${(k + 1) * CHAP}`}</span></summary><p>${esc(txt)}</p><div class="dots"></div></details>`;
   }).join('');
   // Les 50 boutons d'un chapitre ne sont créés qu'à son ouverture.
-  document.querySelectorAll('.chap').forEach(d => {
-    d.addEventListener('toggle', () => { const b = d.querySelector('.dots'); if (d.open && !b.firstChild) b.innerHTML = dots(d.dataset.w); });
-    if (d.dataset.w === LEVELS[cur].world) { d.querySelector('.dots').innerHTML = dots(d.dataset.w); d.open = true; }
+  document.querySelectorAll('#chapters .chap').forEach(d => {
+    d.addEventListener('toggle', () => { const b = d.querySelector('.dots'); if (d.open && !b.firstChild) b.innerHTML = dots(+d.dataset.k); });
+    if (+d.dataset.k === Math.floor(cur / CHAP)) { d.querySelector('.dots').innerHTML = dots(+d.dataset.k); d.open = true; }
   });
   $('chapters').querySelector('.dot.cur')?.scrollIntoView({ block: 'center' });
 }
@@ -297,9 +353,9 @@ function sheet(title, body, buttons, art) {
 const blank = () => ({ co: L.co, n: 3, m: 3, flip: 0, rows: [1, 2, 1], cols: [2, 1, 1], blocked: [0, 0, 0], stars: [0, 0, 0], numbers: [], st: [[1, 0, 0], [0, 1, 1], [1, 0, 0]] });
 const where = (l, flip = l.flip) => l.co ? (flip ? ['en bas', 'en haut'] : ['en haut', 'en bas']) : (flip ? ['à droite', 'à gauche'] : ['à gauche', 'à droite']);
 const INTRO = {
-  base: () => ['Comment jouer', `<p>Joue <b>${where(L)[0]}</b>. Chaque case se reflète <b>${where(L)[1]}</b>.</p><p>Les <b>chiffres</b> disent combien de cases ${T().many} sur chaque ligne et chaque colonne.</p>`, blank()],
+  jeu: () => ['Comment jouer', `<p>Joue <b>${where(L)[0]}</b>. Chaque case se reflète <b>${where(L)[1]}</b>.</p><p>Chaque <b>chiffre</b> dit combien de cases sont à ${T().many} dans sa ligne ou sa colonne.</p>`, { ...blank(), demo: [1, 0] }],
   no: () => ['Pas de reflet ici', `<p>Le reflet ne doit jamais tomber sur <b>${T().noName[L.co ? 0 : 1]}</b>.</p>`, { ...blank(), blocked: [2, 0, 4] }],
-  vert: () => ['Le miroir se redresse', '<p>Joue <b>à gauche</b>. Le reflet apparaît <b>à droite</b>, comme dans une vitre.</p>', blank()],
+  vert: () => ['Le miroir se redresse', '<p>Joue <b>à gauche</b>. Le reflet apparaît <b>à droite</b>, comme dans une vitre.</p><p>Sur le miroir, les chiffres des <b>lignes</b>. En haut, ceux des <b>colonnes</b>.</p>', { ...blank(), demo: [1, 0] }],
   flip: () => ['Le monde à l\'envers', `<p>Cette fois, joue <b>${where(L, 1)[0]}</b>. Le reflet est <b>${where(L, 1)[1]}</b>.</p>`, { ...blank(), flip: 1 }],
   lamp: () => ['Les lanternes', '<p>Une lanterne compte les <b>reflets qui la touchent</b>, tout autour d\'elle, même en diagonale.</p>', { ...blank(), blocked: [2, 0, 0], numbers: [{ r: 0, c: 1, k: 3 }] }],
   star: () => ['Les étoiles', '<p>Un <b>reflet</b> doit couvrir chaque étoile.</p>', { ...blank(), stars: [0, 4, 0] }],
@@ -315,15 +371,23 @@ const features = l => ['no', 'vert', 'flip', 'lamp', 'star', 'q', 'cur', 'kind',
 }[k]));
 
 // ---------- Partie ----------
-let L, idx, list, testing = false, st, hearts, tool = 'X', undo, t0, hints, over = false, small = false;
+let L, idx, testing = false, st, hearts, tool = 'X', undo, t0, hints, over = false, small = false;
 
 async function play() {
   if (!LEVELS.length) await loadPack();
   if (LEVELS.length) startLevel(nextLevel());
 }
-function startLevel(i, test = false) {
-  testing = test; list = test ? TESTS : LEVELS;
-  idx = i; L = list[i]; over = false; aim = null;
+async function startLevel(i, test = false) {
+  if (!test && !levelAt(i)) {
+    // Grille pas encore prête : une petite attente, le temps de la fabriquer.
+    const wait = setTimeout(() => sheet('Un instant', '<p>Le jeu fabrique ta grille.</p>', [['Retour', 'soft', () => { i = -1; }]]), 250);
+    try { await endlessLevel(i + 1); } catch (e) { clearTimeout(wait); sheet('Grille introuvable', '<p>Cette grille n\'a pas pu être fabriquée. Relance le jeu, puis réessaie.</p>', [['Compris', 'big']]); return; }
+    clearTimeout(wait); if (i < 0) return;
+    $('sheet').hidden = true;
+  }
+  testing = test;
+  idx = i; L = test ? TESTS[i] : levelAt(i);
+  if (!test && i + 1 + AHEAD > LEVELS.length) prepare(i + 1).catch(() => {}); over = false; aim = null;
   st = range(L.n).map(() => new Array(L.m).fill(0));
   hearts = 3; undo = []; hints = 3; t0 = Date.now(); last = null; stroke = null;
   $('gLevel').textContent = L.title || 'Niveau ' + L.id;
@@ -337,7 +401,7 @@ function startLevel(i, test = false) {
   $('toolArt').innerHTML = swatch('on');
   show('game'); drawHearts(); update(); layout();
   const queue = [];
-  if (!set.seen.base) queue.push('base');
+  if (!set.seen.jeu) queue.push('jeu');
   for (const f of features(L)) if (!set.seen[f]) queue.push(f);
   (function next() {
     const k = queue.shift(); if (!k) { t0 = Date.now(); return; }
@@ -350,7 +414,7 @@ function layout() {
   const s = $('stage'), side = 9, tight = s.clientWidth < 380 || s.clientHeight < 520 || L.big;
   const size = fit($('board'), $('scene'), L,
     { x: side, y: s.offsetTop + 3, w: s.clientWidth - 2 * side, h: s.clientHeight - 6, oy: s.offsetTop },
-    tight ? { K: 27, M: 32, gap: L.big ? 3 : 4 } : {}); // on rogne sur les marges, pas sur les cases
+    tight ? { K: 29, M: 36, gap: L.big ? 3 : 4 } : {}); // on rogne sur les marges, pas sur les cases
   small = Math.min(size.w, size.h) < 44; // petites cases : on vise, puis on lève le doigt
   s.dataset.size = JSON.stringify(size);
 }
@@ -358,7 +422,7 @@ addEventListener('resize', () => { if (L && !$('game').hidden) layout(); });
 
 function coach() {
   const ons = st.flat().filter(x => x === 1).length;
-  const t = testing ? '' : idx === 0 ? (ons ? `Bravo ! Les chiffres disent combien de cases ${T().many}.` : `Touche deux fois une case pour ${T().it}.`)
+  const t = testing ? '' : idx === 0 ? (ons ? `Bravo ! Les chiffres disent combien de cases sont à ${T().many}.` : `Touche deux fois une case pour ${T().it}.`)
     : idx === 1 ? 'Une seule touche pose une croix, pour dire : ici, rien.'
     : idx === 2 ? 'Glisse le doigt pour poser plusieurs croix d\'un coup.' : '';
   if ($('coach').textContent !== t) $('coach').textContent = t;
@@ -380,7 +444,13 @@ function drawHearts(lost) {
 const cell = (r, c) => $('board').P[r * L.m + c];
 function fx(r, c, cls, ms = 450) { const e = cell(r, c); e.classList.add(cls); setTimeout(() => e.classList.remove(cls), ms); }
 const refl = (r, c) => { const [a, b] = reflOf(L, r, c); return $('board').Q[a * L.m + b]; };
-function twin(r, c) { const e = refl(r, c); e.classList.add('twin'); setTimeout(() => e.classList.remove('twin'), 420); }
+let hotT = 0;
+function hot(r, c, ms = 900) {
+  clearTimeout(hotT);
+  for (const e of $('board').K) e.classList.toggle('hot', e.dataset.k === 'row' + r || e.dataset.k === 'col' + c);
+  hotT = setTimeout(() => $('board').K.forEach(e => e.classList.remove('hot')), ms);
+}
+function twin(r, c) { hot(r, c); const e = refl(r, c); e.classList.add('twin'); setTimeout(() => e.classList.remove('twin'), 420); }
 
 function color(r, c) {
   if (st[r][c] === 1 || st[r][c] === 3) return;
@@ -409,9 +479,9 @@ function target(h) {
   const b = $('board');
   b.querySelectorAll('.ax,.aim,.eye').forEach(e => e.classList.remove('ax', 'aim', 'eye'));
   aim = h; b.classList.toggle('aiming', !!h);
-  if (!h) return;
+  if (!h) { b.K?.forEach(e => e.classList.remove('hot')); return; }
   b.P.forEach(e => { if (+e.dataset.r === h[0] || +e.dataset.c === h[1]) e.classList.add('ax'); });
-  cell(...h).classList.add('aim'); refl(...h).classList.add('eye');
+  cell(...h).classList.add('aim'); refl(...h).classList.add('eye'); hot(...h, 60000);
 }
 const hit = e => { const b = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#board>.p'); return b && [+b.dataset.r, +b.dataset.c]; };
 function mark(r, c) {
@@ -461,7 +531,8 @@ $('rulesBtn').onclick = () => {
   const side = L.co ? 0 : 1, f = features(L), row = (cls, k, t) => `<div><span class="sam ${cls}">${swatch(k)}</span><span>${t}</span></div>`;
   sheet('Les règles', '<div class="rlist">' +
     row('dry', 'on', `Joue ${where(L)[0]}, le reflet apparaît ${where(L)[1]}.`) +
-    row('wet', '3', `Nombre de cases à ${T().many} sur la ligne ou la colonne.`) +
+    row('bar', '3', `Sur le miroir : nombre de cases à ${T().many} dans ${L.co ? 'la colonne' : 'la ligne'}.`) +
+    row('wet', '3', `Au bord : nombre de cases à ${T().many} dans ${L.co ? 'la ligne' : 'la colonne'}.`) +
     row('dry', 'x', 'Une croix marque une case vide. Elle ne coûte rien.') +
     (f.includes('no') ? row('wet', 'no', `Pas de reflet sur ${T().noName[side]}.`) : '') +
     (f.includes('lamp') ? row('wet', 'lamp', 'Nombre de reflets tout autour de la lanterne, même en diagonale.') : '') +
@@ -516,7 +587,7 @@ function win() {
   bd.classList.add('win');
   const word = PRAISE.find(([k]) => sec / (8 + L.difficulty * 2.5) <= k)[1], time = sec < 60 ? sec + ' secondes' : `${Math.floor(sec / 60)} min ${sec % 60} s`;
   setTimeout(() => { if (!$('game').hidden) sheet(word, `<div class="stars">${range(3).map(i => `<svg class="${i < hearts ? 'on' : ''}" style="animation-delay:${i * 140}ms"><use href="#i-star"/></svg>`).join('')}</div><p>Grille résolue en ${time}.</p>`,
-    [...(idx < list.length - 1 ? [[testing ? 'Essai suivant' : 'Niveau suivant', 'big', () => startLevel(idx + 1, testing)]] : []), back()]); }, 1000);
+    [...(!testing || idx < TESTS.length - 1 ? [[testing ? 'Essai suivant' : 'Niveau suivant', 'big', () => startLevel(idx + 1, testing)]] : []), back()]); }, 1000);
 }
 const back = () => testing ? ['Tous les essais', 'soft', () => show('tests')] : ['Tous les niveaux', 'soft', () => show('levels')];
 function lose() {
