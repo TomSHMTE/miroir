@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "levels": "node scripts/make-levels.js"
+    "levels": "for l in couche-egal couche-fin debout-egal debout-fin; do node scripts/make-levels.js $l; done"
   }
 }

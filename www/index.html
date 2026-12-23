@@ -3,87 +3,134 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#dfeaff">
+<meta name="theme-color" content="#2c2459">
 <title>Mirodoku</title>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/fredoka-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="themes.css">
 </head>
 <body>
 
+<!-- Dessins du jeu -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Icônes -->
+  <symbol id="i-x" viewBox="0 0 48 48"><path d="M13 13 35 35M35 13 13 35" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21C5 15.6 2 12 2 8.2 2 5.200 4.300 3 7.100 3c2 0 3.800 1.100 4.900 2.900C13.100 4.100 14.900 3 16.900 3 19.700 3 22 5.200 22 8.200 22 12 19 15.600 12 21Z" fill="currentColor"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="2.600"/><circle cx="12" cy="12" r="2.600"/><circle cx="19" cy="12" r="2.600"/></g></symbol>
+  <symbol id="i-hint" viewBox="0 0 24 24"><path d="M12 2.500a7 7 0 0 0-4.200 12.600c.8.600 1.200 1.300 1.200 2.100v.3h6v-.3c0-.8.400-1.500 1.200-2.100A7 7 0 0 0 12 2.500Z" fill="currentColor"/><path d="M9.500 20h5M10.500 22.300h3" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.500 4 4 8.500 8.500 13M4.500 8.500H14a5.750 5.750 0 0 1 0 11.500H9" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-rules" viewBox="0 0 24 24"><path d="M8.300 8.600C8.300 6.300 9.900 5 12 5s3.700 1.300 3.700 3.400c0 1.800-1 2.600-2.100 3.400-1.100.700-1.600 1.300-1.600 2.700" fill="none" stroke="currentColor" stroke-width="2.900" stroke-linecap="round"/><circle cx="12" cy="19" r="1.900" fill="currentColor"/></symbol>
+  <symbol id="i-star" viewBox="0 0 48 48"><path d="M24 5.500 29.700 17.400 42.800 19.100 33.200 28.200 35.600 41.200 24 34.900 12.400 41.200 14.800 28.200 5.200 19.100 18.300 17.400Z" fill="var(--sf,currentColor)" stroke="var(--ss,none)" stroke-width="3" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M7.500 11V8a4.500 4.500 0 0 1 9 0v3" fill="none" stroke="currentColor" stroke-width="2.400"/><rect x="5" y="10.500" width="14" height="10.500" rx="2.500" fill="currentColor"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.800 5L19 7" fill="none" stroke="currentColor" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M3 11.500 21 3l-6.500 18-3.700-7.300Z" fill="currentColor"/></symbol>
+
+  <!-- Reflet dans l'eau : bords ondulés, deux vaguelettes -->
+  <symbol id="a-wob" viewBox="0 0 48 48" preserveAspectRatio="none"><path d="M8 3H40C44 3 45.500 5.500 44.600 9 43.400 13.500 42.800 16 44 20.500 45.300 25.500 45.300 28 44 32.500 43 36 43.300 38.500 44.400 41 45.200 43.500 43.500 45 41 45H7C4.500 45 2.800 43.500 3.600 41 4.700 38.500 5 36 4 32.500 2.700 28 2.700 25.500 4 20.500 5.200 16 4.600 13.500 3.400 9 2.500 5.500 4 3 8 3Z" fill="var(--ref)"/><path d="M11 17q6.500-3 13 0t13 0M11 32q6.500-3 13 0t13 0" fill="none" stroke="var(--ref2)" stroke-width="2.400" stroke-linecap="round" stroke-opacity=".8"/></symbol>
+  <!-- Même forme, bien nette, pour un miroir debout -->
+  <symbol id="a-sharp" viewBox="0 0 48 48" preserveAspectRatio="none"><rect x="3" y="3" width="42" height="42" rx="8" fill="var(--ref)"/><path d="M12 40 34 8M21 42 41 14" stroke="var(--ref2)" stroke-width="3" stroke-linecap="round"/></symbol>
+
+  <!-- Barque -->
+  <symbol id="a-boat" viewBox="0 0 48 34"><path d="M8 15 11 6.500H37L40 15Z" fill="#f3d9a8"/><path d="M15 6.500V15M24 6.500V15M33 6.500V15" stroke="#c79a5c" stroke-width="2"/><path d="M2 14H46C44.500 24 39 29.500 24 29.500S3.500 24 2 14Z" fill="#c4683a"/><path d="M2 14H46L45.200 18H2.800Z" fill="#e08a55"/><path d="M8 32.500q4-2.600 8 0t8 0 8 0 8 0" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/></symbol>
+  <!-- Rocher -->
+  <symbol id="a-rock" viewBox="0 0 48 34"><path d="M3 28C2 19 9 15 13 9 17 3 26 1.500 31 6 34 9 35 12 39 15 44 18.500 46 23 45 28Z" fill="#8c97a8"/><path d="M13 9C17 3 26 1.500 31 6 25 8 24 13 18 15 13 16.500 9 21 7 28H3C2 19 9 15 13 9Z" fill="#b6bfcc"/><path d="M4 31.500q5-2.600 10 0t10 0 10 0 10 0" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/></symbol>
+  <!-- Nénuphar -->
+  <symbol id="a-pad" viewBox="0 0 48 48" preserveAspectRatio="none"><path d="M24 24 41 11.500A21 20 0 1 1 31 5.400Z" fill="#4fae5a"/><path d="M24 24 41 11.500A21 20 0 0 1 24 44Z" fill="#3f9650"/><path d="M24 24 6 18M24 24 10 36M24 24 24 43M24 24 40 34M24 24 18 5.500" stroke="#a9dc8d" stroke-width="1.800" stroke-linecap="round"/></symbol>
+  <!-- Éclat : un morceau de miroir cassé ne reflète plus -->
+  <symbol id="a-crack" viewBox="0 0 48 48" preserveAspectRatio="none"><rect x="2" y="2" width="44" height="44" rx="7" fill="var(--ck,#0d1433)"/><path d="M22 23 8 4M22 23 3 27M22 23 15 45M22 23 33 44M22 23 45 30M22 23 40 6M13.500 11.500 3 14M33.500 26.500 37 45M31 14.500 24 3M12 25 9 36 17.500 38" fill="none" stroke="var(--cl,#b9c8f5)" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <!-- Plaque de laiton -->
+  <symbol id="a-plate" viewBox="0 0 48 48" preserveAspectRatio="none"><rect x="3" y="3" width="42" height="42" rx="6" fill="#d9ab4e"/><rect x="3" y="3" width="42" height="21" rx="6" fill="#f0cd7c"/><path d="M12 12 36 36M36 12 12 36" stroke="#8a5f1c" stroke-width="4.500" stroke-linecap="round"/></symbol>
+  <!-- Ruban adhésif -->
+  <symbol id="a-tape" viewBox="0 0 48 48" preserveAspectRatio="none"><path d="M2 9 5 5 8 9 11 5 14 9 17 5 20 9 23 5 26 9 29 5 32 9 35 5 38 9 41 5 44 9 46 7V41L43 44 40 40 37 44 34 40 31 44 28 40 25 44 22 40 19 44 16 40 13 44 10 40 7 44 4 40 2 42Z" fill="#ffd255"/><path d="M10 40 32 9M24 40 44 12M2 32 18 9" stroke="#f0ae2a" stroke-width="4.500"/></symbol>
+  <!-- Sens interdit -->
+  <symbol id="a-no" viewBox="0 0 48 48" preserveAspectRatio="none"><rect x="2" y="2" width="44" height="44" rx="9" fill="var(--nb,#8b8390)"/><path d="M12 24H36" stroke="var(--nl,#fff)" stroke-width="8" stroke-linecap="round"/></symbol>
+
+  <!-- Lanterne -->
+  <symbol id="a-lamp" viewBox="0 0 48 48" preserveAspectRatio="none"><rect x="16" y="1.500" width="16" height="6.500" rx="2" fill="var(--lc)"/><rect x="16" y="40" width="16" height="6.500" rx="2" fill="var(--lc)"/><rect x="3" y="6" width="42" height="36" rx="13" fill="var(--lb)"/><path d="M9 11.500C6 19 6 29 9 36.500M39 11.500C42 19 42 29 39 36.500" fill="none" stroke="var(--lc)" stroke-opacity=".35" stroke-width="2.200"/></symbol>
+  <symbol id="a-disc" viewBox="0 0 48 48" preserveAspectRatio="none"><rect x="3" y="3" width="42" height="42" rx="21" fill="var(--lb)" stroke="var(--lc)" stroke-width="3.500"/></symbol>
+
+  <!-- Camélia -->
+  <symbol id="a-flower" viewBox="0 0 48 48" preserveAspectRatio="none"><g fill="var(--f1)"><ellipse cx="24" cy="11.500" rx="8.500" ry="9.500"/><ellipse cx="24" cy="11.500" rx="8.500" ry="9.500" transform="rotate(60 24 24)"/><ellipse cx="24" cy="11.500" rx="8.500" ry="9.500" transform="rotate(120 24 24)"/><ellipse cx="24" cy="11.500" rx="8.500" ry="9.500" transform="rotate(180 24 24)"/><ellipse cx="24" cy="11.500" rx="8.500" ry="9.500" transform="rotate(240 24 24)"/><ellipse cx="24" cy="11.500" rx="8.500" ry="9.500" transform="rotate(300 24 24)"/></g><g fill="var(--f2)"><ellipse cx="24" cy="16" rx="5.200" ry="6.500" transform="rotate(30 24 24)"/><ellipse cx="24" cy="16" rx="5.200" ry="6.500" transform="rotate(90 24 24)"/><ellipse cx="24" cy="16" rx="5.200" ry="6.500" transform="rotate(150 24 24)"/><ellipse cx="24" cy="16" rx="5.200" ry="6.500" transform="rotate(210 24 24)"/><ellipse cx="24" cy="16" rx="5.200" ry="6.500" transform="rotate(270 24 24)"/><ellipse cx="24" cy="16" rx="5.200" ry="6.500" transform="rotate(330 24 24)"/></g><circle cx="24" cy="24" r="5.600" fill="var(--f3)"/></symbol>
+
+  <!-- Taches de peinture -->
+  <symbol id="a-blob0" viewBox="0 0 48 48" preserveAspectRatio="none"><path d="M9 7C15 2 21 5.500 27 4 34 2 42 3 44 10 46 16 42.500 20 44.500 26 46.500 33 45 42 37 44 30 46 27 42 20 44.500 12 47 4 44 3.500 36 3 30 6.500 27 4 20 2.500 15 4 10.500 9 7Z" fill="var(--b1)"/><path d="M13 12C18 9.500 23 11 28 9.500" stroke="var(--b2)" stroke-width="3" stroke-linecap="round" fill="none"/></symbol>
+  <symbol id="a-blob1" viewBox="0 0 48 48" preserveAspectRatio="none"><path d="M6 10C9 3 17 2.500 24 3.500 31 4.500 36 2 41 6 47 11 43 17 44 23 45 30 47 36 42 41.500 36 47 29 43 23 44.500 16 46 8 46 4.500 39 2 33 5 28 4 22 3.200 17 4 14 6 10Z" fill="var(--b1)"/><path d="M12 15C13 11.500 16 10 20 10" stroke="var(--b2)" stroke-width="3" stroke-linecap="round" fill="none"/></symbol>
+  <symbol id="a-blob2" viewBox="0 0 48 48" preserveAspectRatio="none"><path d="M12 4.500C19 2 24 5 30 3.500 37 2 44 5 45 12 45.800 18 42 22 43 28 44 34 46 39 40 43 34 47 28 44 21 45 14 46 7 45.500 4 39.500 1.500 34 5 30 4.500 24 4 18 2.500 14 5 9.500 6.500 7 9 5.500 12 4.500Z" fill="var(--b1)"/><path d="M26 10C30 9 34 9.500 37 12" stroke="var(--b2)" stroke-width="3" stroke-linecap="round" fill="none"/></symbol>
+
+  <!-- Paysages de l'accueil (dessinés au-dessus de l'horizon, puis reflétés) -->
+  <symbol id="w-canal" viewBox="0 0 360 190" preserveAspectRatio="xMidYMax slice"><circle cx="296" cy="40" r="19" fill="#ffe9b8"/><path d="M0 190V112L26 88 52 112V190Z" fill="#6a4f9b"/><path d="M50 190V72H70V58H108V72H128V190Z" fill="#4c3c80"/><path d="M126 190V104L160 74 194 104V190Z" fill="#7c5aa6"/><path d="M192 190V86H262V190Z" fill="#554291"/><path d="M260 190V116L290 92 320 116V190Z" fill="#6a4f9b"/><path d="M318 190V96H360V190Z" fill="#4c3c80"/><g fill="#ffcf63"><path d="M66 88h16v20H66zM98 122h16v20H98zM148 114h24v24h-24zM206 100h16v20h-16zM234 134h16v20h-16zM282 122h16v20h-16zM332 112h16v20h-16zM18 122h16v20H18z"/></g><g fill="#2a2152"><path d="M98 88h16v20H98zM66 122h16v20H66zM234 100h16v20h-16zM206 134h16v20h-16zM332 146h16v20h-16zM66 156h16v20H66zM98 156h16v20H98z"/></g></symbol>
+  <symbol id="w-lac" viewBox="0 0 360 190" preserveAspectRatio="xMidYMax slice"><circle cx="268" cy="74" r="32" fill="#ff7d58"/><path d="M-10 190 74 74 118 128 172 44 266 190Z" fill="#8fb4de"/><path d="M172 44 200 88 180 82 168 96 152 76Z" fill="#fff"/><path d="M74 74 92 97 76 95 66 104 58 97Z" fill="#fff"/><path d="M150 190 252 108 300 146 336 118 380 160V190Z" fill="#5f8fc6"/><path d="M0 190V170C40 160 90 172 140 176S260 166 360 178V190Z" fill="#3f8f6a"/></symbol>
+  <symbol id="w-etang" viewBox="0 0 360 190" preserveAspectRatio="xMidYMax slice"><path d="M0 190V96C30 70 62 78 84 104 104 74 150 66 178 100 204 70 252 72 276 104 300 78 336 78 360 100V190Z" fill="#6fae6a"/><path d="M0 190V140C40 118 80 126 120 146 160 122 214 122 250 148 290 126 330 130 360 146V190Z" fill="#3d8455"/><g stroke="#2a6344" stroke-width="4" stroke-linecap="round"><path d="M40 190V118M54 190V132M312 190V112M326 190V128"/></g><g fill="#7a4a2a"><rect x="36" y="98" width="8" height="28" rx="4"/><rect x="308" y="92" width="8" height="28" rx="4"/><rect x="322" y="110" width="8" height="26" rx="4"/></g><g style="--f1:#ef5b8f;--f2:#f98fb4;--f3:#ffd45c"><use href="#a-flower" x="96" y="128" width="44" height="44"/><use href="#a-flower" x="224" y="122" width="50" height="50"/><use href="#a-flower" x="168" y="150" width="34" height="34"/></g></symbol>
+  <symbol id="w-bois" viewBox="0 0 360 190" preserveAspectRatio="xMidYMax slice"><g fill="#8a5426" opacity=".35"><rect x="52" y="134" width="56" height="56" rx="10"/><rect x="252" y="134" width="56" height="56" rx="10"/></g><g><rect x="36" y="126" width="60" height="64" rx="11" fill="#17805f"/><rect x="36" y="126" width="60" height="56" rx="11" fill="#35b088"/><rect x="104" y="126" width="60" height="64" rx="11" fill="#17805f"/><rect x="104" y="126" width="60" height="56" rx="11" fill="#35b088"/><rect x="70" y="58" width="60" height="64" rx="11" fill="#b8402c"/><rect x="70" y="58" width="60" height="56" rx="11" fill="#e2634a"/><rect x="230" y="126" width="60" height="64" rx="11" fill="#c08a2c"/><rect x="230" y="126" width="60" height="56" rx="11" fill="#efc05a"/></g></symbol>
+  <symbol id="w-encre" viewBox="0 0 360 190" preserveAspectRatio="xMidYMax slice"><g style="--b1:#2746c7;--b2:#6f88ee"><use href="#a-blob0" x="36" y="70" width="112" height="112"/></g><g style="--b1:#ef5a3c;--b2:#ff9a80"><use href="#a-blob1" x="164" y="104" width="80" height="80"/></g><g style="--b1:#f2b01e;--b2:#ffdc7d"><use href="#a-blob2" x="252" y="56" width="92" height="100"/></g><g fill="#2746c7"><circle cx="160" cy="70" r="7"/><circle cx="176" cy="52" r="4"/><circle cx="24" cy="60" r="5"/></g></symbol>
+  <symbol id="w-couleurs" viewBox="0 0 360 190" preserveAspectRatio="xMidYMax slice"><g><rect x="22" y="126" width="58" height="58" rx="13" fill="#ee6352"/><rect x="86" y="126" width="58" height="58" rx="13" fill="#f3a712"/><rect x="150" y="126" width="58" height="58" rx="13" fill="#43aa6b"/><rect x="214" y="126" width="58" height="58" rx="13" fill="#2e93d1"/><rect x="278" y="126" width="58" height="58" rx="13" fill="#7d5bd0"/><rect x="86" y="62" width="58" height="58" rx="13" fill="#2e93d1"/><rect x="214" y="62" width="58" height="58" rx="13" fill="#ee6352"/></g><g fill="#fff"><circle cx="51" cy="155" r="11"/><circle cx="179" cy="155" r="11"/><circle cx="307" cy="155" r="11"/><circle cx="243" cy="91" r="11"/></g></symbol>
+  <symbol id="w-contraste" viewBox="0 0 360 190" preserveAspectRatio="xMidYMax slice"><g fill="none" stroke="#fff" stroke-width="5"><rect x="62" y="110" width="70" height="70" rx="10"/><rect x="228" y="110" width="70" height="70" rx="10"/></g><rect x="142" y="107" width="76" height="76" rx="12" fill="#ffe600"/></symbol>
+</svg>
+
+<div id="app">
+
 <!-- Accueil -->
 <section id="home" class="screen">
-  <div class="sky">
-    <svg class="scene" viewBox="0 0 360 220" aria-hidden="true">
-      <defs>
-        <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb199"/><stop offset="1" stop-color="#ff7a59"/></linearGradient>
-        <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fc4ff"/><stop offset="1" stop-color="#c9dcff"/></linearGradient>
-      </defs>
-      <path d="M0 112 L70 52 L120 92 L170 40 L240 104 L290 66 L360 112 Z" fill="#b9cdf5"/>
-      <circle cx="268" cy="62" r="28" fill="url(#sun)"/>
-      <rect x="0" y="112" width="360" height="108" fill="url(#lake)"/>
-      <path d="M0 112 L70 172 L120 132 L170 184 L240 120 L290 158 L360 112 Z" fill="#b9cdf5" opacity=".55"/>
-      <ellipse cx="268" cy="162" rx="28" ry="22" fill="#ff9c80" opacity=".45"/>
-      <g stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"><path d="M40 140h40M200 150h52M110 196h60M262 200h44"/></g>
-      <rect x="0" y="110" width="360" height="4" fill="#fff" opacity=".9"/>
-    </svg>
-  </div>
+  <div class="world" id="homeWorld"></div>
   <div class="homebox">
-    <h1 class="logo">Mirodoku<span aria-hidden="true">Mirodoku</span></h1>
-    <p class="tag">Colorie d'un côté, le reflet fait le reste.</p>
-    <p class="ver" id="verName"></p>
     <button class="big" id="playBtn">Jouer</button>
-    <button class="soft" id="levelsBtn">Tous les niveaux</button>
-    <button class="link" id="settingsBtn">Réglages</button>
+    <button class="soft" id="styleBtn">Choisir ma version</button>
+    <div class="pair"><button class="soft" id="levelsBtn">Niveaux</button><button class="soft" id="settingsBtn">Réglages</button></div>
   </div>
 </section>
 
+<!-- Choix de la version -->
+<section id="style" class="screen page" hidden>
+  <div class="bar"><button class="icon" data-back="home" aria-label="Retour"><svg><use href="#i-back"/></svg></button><h2>Choisir ma version</h2></div>
+  <div class="scroll">
+    <h3>La disposition</h3>
+    <div class="cards" id="cLayouts"></div>
+    <h3>L'ambiance</h3>
+    <div class="cards" id="cThemes"></div>
+  </div>
+  <div class="foot"><button class="big" id="tryBtn">Essayer</button><button class="soft" id="sendBtn"><svg><use href="#i-send"/></svg>Envoyer mon choix</button></div>
+</section>
+
 <!-- Liste des niveaux -->
-<section id="levels" class="screen" hidden>
-  <div class="bar"><button class="icon" data-back="home" aria-label="Retour">‹</button><h2>Niveaux</h2><span></span></div>
-  <div id="chapters"></div>
+<section id="levels" class="screen page" hidden>
+  <div class="bar"><button class="icon" data-back="home" aria-label="Retour"><svg><use href="#i-back"/></svg></button><h2>Niveaux</h2></div>
+  <div class="scroll" id="chapters"></div>
 </section>
 
 <!-- Jeu -->
 <section id="game" class="screen" hidden>
-  <div class="bar">
-    <button class="icon" data-back="levels" aria-label="Retour aux niveaux">‹</button>
-    <div class="ttl"><b id="gLevel">Niveau 1</b><button id="rules" aria-label="Voir les règles du niveau"></button></div>
-    <div id="hearts" aria-label="Vies"></div>
+  <div class="sc" id="scene"><div class="land"></div><div class="pool"></div><div class="bank"></div></div>
+  <div class="bar gbar">
+    <button class="icon" data-back="levels" aria-label="Retour aux niveaux"><svg><use href="#i-back"/></svg></button>
+    <div class="ttl"><b id="gLevel">Niveau 1</b><span id="gWorld"></span></div>
+    <div id="hearts" role="img" aria-label="3 vies"></div>
+    <button class="icon" id="moreBtn" aria-label="Menu"><svg><use href="#i-more"/></svg></button>
   </div>
-  <div class="boardwrap"><div id="board"></div></div>
-  <p class="tiny" id="tip">Touche deux fois une case pour la colorier.</p>
+  <div id="stage"><div class="bd" id="board"></div></div>
+  <p id="coach" role="status" hidden></p>
   <div class="dock">
-    <button id="toolX" class="rb" aria-pressed="true"><span class="ico ix">✕</span>Croix</button>
-    <button id="toolF" class="rb" aria-pressed="false"><span class="ico"><span class="if"></span></span>Colorier</button>
-    <button id="hintBtn" class="rb"><span class="ico">?<em id="hintN"></em></span>Indice</button>
-    <button id="undoBtn" class="rb"><span class="ico">↶</span>Annuler</button>
-    <button id="moreBtn" class="rb"><span class="ico">⋯</span>Plus</button>
+    <div class="seg" role="group" aria-label="Outil">
+      <button id="toolX" aria-pressed="true"><span class="sw sx"><svg><use href="#i-x"/></svg></span>Croix</button>
+      <button id="toolF" aria-pressed="false"><span class="sw" id="toolArt"></span><span id="toolName">Colorier</span></button>
+    </div>
+    <button id="hintBtn" class="rb"><span class="ico"><svg><use href="#i-hint"/></svg><em id="hintN"></em></span>Indice</button>
+    <button id="undoBtn" class="rb"><span class="ico"><svg><use href="#i-undo"/></svg></span>Annuler</button>
+    <button id="rulesBtn" class="rb"><span class="ico"><svg><use href="#i-rules"/></svg></span>Règles</button>
   </div>
 </section>
 
-<!-- Fenêtres -->
+<!-- Fenêtre -->
 <div id="sheet" class="sheet" hidden>
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="sheetT">
     <div id="sheetArt"></div>
     <h3 id="sheetT"></h3>
     <div id="sheetB"></div>
-    <div id="sheetA" class="sheetA"></div>
+    <div id="sheetA"></div>
   </div>
 </div>
 
-<div id="settings" class="sheet" hidden>
-  <div class="card" role="dialog" aria-modal="true" aria-labelledby="setT">
-    <h3 id="setT">Réglages</h3>
-    <label class="opt"><input type="checkbox" id="optAuto"> Croix automatiques quand une ligne est complète</label>
-    <label class="opt"><input type="checkbox" id="optVib"> Vibrations</label>
-    <label class="opt"><input type="checkbox" id="optAll"> Débloquer tous les niveaux (test)</label>
-    <p class="optT">Version du jeu</p>
-    <label class="opt"><input type="radio" name="ver" id="ver-couche"> Le lac : miroir couché, on joue en haut</label>
-    <label class="opt"><input type="radio" name="ver" id="ver-debout"> Le miroir : miroir debout, on joue à gauche</label>
-    <div class="sheetA"><button class="big" id="setClose">Fermer</button></div>
-  </div>
 </div>
-
 <script src="game.js"></script>
 </body>
 </html>

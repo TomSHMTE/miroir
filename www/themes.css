@@ -1,0 +1,142 @@
+/* Sens du dégradé de la ligne du miroir */
+:root{--bd:180deg}.de{--bd:90deg}
+
+/* Une ambiance = une classe t-xxx. Les règles visent les enfants directs (>)
+   pour que les aperçus d'une ambiance ne débordent pas sur une autre. */
+
+/* ===== Fenêtres du soir : on allume les fenêtres, elles se reflètent dans le canal ===== */
+.t-canal{
+  --page:#f1edfa;--card:#fff;--ink:#241c4a;--soft:#655c8c;--edge:#d9d1ee;
+  --accent:#ffc247;--accent2:#d6901b;--accentInk:#2a1f52;--gold:#eba51d;--btn:#fff;--btnInk:#3a2d70;
+  --land1:#43357a;--land:linear-gradient(#2f2563,#55428f);--pool:linear-gradient(#1b2c66,#0f1840);--wave:rgba(150,180,255,.2);
+  --bank:linear-gradient(var(--bd),#e4daf6 0 62%,#b5a6d6 62%);--bankInk:#2a1f52;--onland:#fff;--onpool:#fff;--clue:#fff;--okB:#ffc247;--okI:#2a1f52;
+  --heart:#ff6f7d;--heartOff:rgba(255,255,255,.25);--badB:#ffd9dc;--badI:#c81e38;--mark:rgba(200,215,255,.55);--twin:#fff;--star:#ffe9a8;
+  --ref:#ffbf45;--ref2:#fff0b9;--lb:#fff6e2;--lc:#e8604a;--ck:#0b1233;--cl:#8fa6ee}
+.t-canal>.c{--rad:9px}
+.t-canal>.p{background:#1d1748;box-shadow:inset 0 0 0 4px #8573c4,0 3px 0 rgba(20,12,60,.45);color:#fff}
+.t-canal>.p::before{content:"";position:absolute;inset:4px;background:linear-gradient(#8573c4,#8573c4) center/3px 100% no-repeat,linear-gradient(#8573c4,#8573c4) center 42%/100% 3px no-repeat;opacity:.55}
+.t-canal>.p.xx{background:#2c6478;box-shadow:inset 0 0 0 4px #21506a,0 3px 0 rgba(20,12,60,.45)}
+.t-canal>.p.xx::before{inset:6px;background:repeating-linear-gradient(#255a6e 0 3px,transparent 3px 8px);opacity:1}
+.t-canal>.p>i{background:linear-gradient(#b8701f,#b8701f) center/3px 100% no-repeat,linear-gradient(#b8701f,#b8701f) center 42%/100% 3px no-repeat,linear-gradient(#ffe48f,#ffbd3c);box-shadow:inset 0 0 0 4px #fff1c4,0 0 18px rgba(255,200,90,.6)}
+.t-canal>.q{background:rgba(150,175,255,.13)}
+
+/* ===== Lac au matin : pierres corail posées sur la neige, reflet dans le lac ===== */
+.t-lac{
+  --page:#eaf4fd;--card:#fff;--ink:#14304f;--soft:#4f6b88;--edge:#cfe0ef;
+  --accent:#ff6f4b;--accent2:#d24a29;--accentInk:#fff;--gold:#f0a516;--btn:#fff;--btnInk:#1c466f;
+  --land1:#d8ebfb;--land:linear-gradient(#c3e0f8,#eef7fe);--pool:linear-gradient(#2c86d3,#14569f);--wave:rgba(255,255,255,.24);
+  --bank:linear-gradient(var(--bd),#f7e6bd 0 66%,#dcbf83 66%);--bankInk:#573f14;--onland:#143a63;--onpool:#fff;--clue:#fff;--okB:#ffe07a;--okI:#4a3600;
+  --heart:#ee4058;--heartOff:rgba(20,58,99,.22);--badB:#ffe0e3;--badI:#cf2039;--mark:rgba(255,255,255,.65);--twin:#fff;--star:#ffe680;
+  --ref:#ff8a68;--ref2:#ffd0bf;--lb:#fff3c4;--lc:#e0902a;--ck:#0e3f78;--cl:#a9d2f7}
+.t-lac>.c{--rad:14px}
+.t-lac>.p{background:#fff;box-shadow:0 4px 0 #b4cfe6;color:#7391ad}
+.t-lac>.p.xx{background:#e1ecf6;box-shadow:0 4px 0 #b9cfe2}
+.t-lac>.p>i{background:radial-gradient(120% 90% at 30% 12%,#ffa98f 0 18%,transparent 40%),linear-gradient(#ff7f5c,#f45d38);box-shadow:0 4px 0 #c5411f}
+.t-lac>.q{background:rgba(255,255,255,.17)}
+
+/* ===== Jardin d'eau : des camélias au bord de l'étang ===== */
+.t-etang{
+  --page:#eef6e8;--card:#fff;--ink:#173d2c;--soft:#50705c;--edge:#cfe1c6;
+  --accent:#e7447f;--accent2:#b0255a;--accentInk:#fff;--gold:#eaa51c;--btn:#fff;--btnInk:#1d5a3f;
+  --land1:#cfe6bd;--land:linear-gradient(#dcefcb,#b9d9a1);--pool:linear-gradient(#17858a,#0b5560);--wave:rgba(200,255,240,.22);
+  --bank:repeating-linear-gradient(calc(var(--bd) - 90deg),rgba(90,50,15,.35) 0 2px,transparent 2px 46px),linear-gradient(var(--bd),#d8a96c 0 70%,#a87439 70%);--bankInk:#3d2307;--onland:#174b31;--onpool:#fff;--clue:#fff;--okB:#ffd45c;--okI:#40300a;
+  --heart:#e7336a;--heartOff:rgba(23,75,49,.22);--badB:#ffe0e6;--badI:#bd1f45;--mark:rgba(230,255,245,.6);--twin:#fff;--star:#ffe680;
+  --f1:#ec4d88;--f2:#f985ae;--f3:#ffd45c;--lb:#fff6d6;--lc:#d78a25;--ck:#0a434c;--cl:#9fe0d6}
+.t-etang>.c{--rad:16px}
+.t-etang>.p{background:#f8fcf3;box-shadow:0 4px 0 #93b87c;color:#7a9a76}
+.t-etang>.p.xx{background:#e3efd8}
+.t-etang>.p>i{background:#2f7a4c;box-shadow:0 4px 0 #1d5835}
+.t-etang>.p>i>svg{inset:5%;width:90%;height:90%}
+.t-etang>.q{background:rgba(220,255,245,.15);--f1:#ff8fb8;--f2:#ffc0d6;--f3:#ffe08a}
+.t-etang>.q>i>svg{inset:3%;width:94%;height:94%}
+
+/* ===== Bois et jade : un plateau en chêne, le reflet dans la laque ===== */
+.t-bois{
+  --page:#f3e7d3;--card:#fffaf0;--ink:#3b2410;--soft:#7a5a3a;--edge:#e0cba9;
+  --accent:#1e8c67;--accent2:#0f5f44;--accentInk:#fff;--gold:#c98a1b;--btn:#fff6e4;--btnInk:#5a3716;
+  --land1:#dba765;--land:repeating-linear-gradient(91deg,rgba(110,60,15,.1) 0 2px,transparent 2px 9px,rgba(110,60,15,.06) 9px 10px,transparent 10px 23px),linear-gradient(#e6b676,#d49b55);--pool:linear-gradient(#4a2614,#26110a);--wave:rgba(255,205,150,.13);
+  --bank:linear-gradient(var(--bd),#fbe9b0,#d9a640 52%,#b67f22 54%,#e7c069);--bankInk:#3f2605;--onland:#42240a;--onpool:#fff1d8;--clue:#ffedcc;--okB:#e9b949;--okI:#3a2204;
+  --heart:#c3322b;--heartOff:rgba(66,36,10,.25);--badB:#ffdcd2;--badI:#ad1f16;--mark:rgba(255,225,180,.5);--twin:#ffe6b0;--star:#f3c95f;
+  --lb:#fff4dc;--lc:#c98f2f}
+.t-bois>.c{--rad:11px}
+.t-bois>.p{background:#a8713a;box-shadow:inset 0 4px 7px rgba(60,28,5,.55),inset 0 -2px 0 rgba(255,225,175,.5);color:#ffe9c7}
+.t-bois>.p>i{background:linear-gradient(#5fd0a6 0 6%,#2fa57d 12% 78%,#177553 86%);box-shadow:0 4px 5px rgba(60,28,5,.5),inset 0 0 0 2px rgba(255,255,255,.18)}
+.t-bois>.p>i::after{content:"";position:absolute;left:14%;top:13%;width:36%;height:13%;border-radius:9px;background:rgba(255,255,255,.55)}
+.t-bois>.q{background:rgba(255,215,165,.12);box-shadow:inset 0 0 0 1.500px rgba(255,215,165,.18)}
+.t-bois>.q>i{background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35) 30% 44%,transparent 44%),linear-gradient(#2c8f6e,#1f7759);box-shadow:inset 0 0 0 2px rgba(160,240,210,.4)}
+
+/* ===== Encre pliée : on peint une moitié de la feuille, on plie, l'autre s'imprime ===== */
+.t-encre{
+  --page:#eef1f7;--card:#fff;--ink:#1b2340;--soft:#59627f;--edge:#d3d9e6;
+  --accent:#2746c7;--accent2:#152c8c;--accentInk:#fff;--gold:#eda51b;--btn:#fff;--btnInk:#24357e;
+  --land1:#fff;--land:#fff;--pool:linear-gradient(#dfe5f0,#eaeef6 30%);--wave:rgba(80,100,150,.0);
+  --bank:linear-gradient(var(--bd),#fff,#cfd7e6 46%,#b9c3d6 50%,#dfe5f0);--bankInk:#1b2340;--onland:#1b2340;--onpool:#1b2340;--clue:#1b2340;--okB:#2746c7;--okI:#fff;
+  --heart:#ef5a3c;--heartOff:rgba(27,35,64,.18);--badB:#ffe3dc;--badI:#c8351a;--mark:#97a3bd;--twin:#2746c7;--star:#ef5a3c;--sf:none;--ss:currentColor;
+  --b1:#2746c7;--b2:#7d95f3;--lb:#fff;--lc:#ef5a3c}
+.t-encre>.c{--rad:7px}
+.t-encre>.p{background:#fff;box-shadow:inset 0 0 0 2.500px #aeb9cf;color:#7985a2}
+.t-encre>.p.xx{background:#f1f4f9}
+.t-encre>.q{background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 2px #bcc6d9}
+.t-encre>.q>i{--b1:#7f94ea;--b2:#b6c3f8}
+.t-encre>.q>.no{inset:2px;width:calc(100% - 4px);height:calc(100% - 4px)}
+
+/* ===== Arc-en-ciel : chaque ligne et son reflet ont la même couleur ===== */
+.t-couleurs{
+  --page:#f8f4f0;--card:#fff;--ink:#37303d;--soft:#6e6577;--edge:#e4dcd5;
+  --accent:#7d5bd0;--accent2:#5839a4;--accentInk:#fff;--gold:#f3a712;--btn:#fff;--btnInk:#4d3d78;
+  --land1:#fbf7f3;--land:#fbf7f3;--pool:#e6ddd5;--wave:rgba(255,255,255,.55);
+  --bank:#3f3650;--bankInk:#fff;--onland:#37303d;--onpool:#37303d;--clue:#37303d;--okB:#3f3650;--okI:#fff;
+  --heart:#ee4f5e;--heartOff:rgba(55,48,61,.18);--badB:#fff;--badI:#d0213a;--mark:rgba(55,48,61,.4);--twin:#3f3650;--star:#fff;--ss:#3f3650;
+  --lb:#fff;--lc:#3f3650;--nb:#8d8494;--nl:#fff;
+  --h0:#ec5f4c;--h1:#f0a00c;--h2:#3fa567;--h3:#2a8fce;--h4:#7d5bd0;--h5:#d9559a;--h6:#17a39b;--h7:#b0702f;--h8:#5a6b86}
+.t-couleurs>.c{--rad:12px}
+.t-couleurs>.p{background:color-mix(in srgb,var(--h) 30%,#fff);color:color-mix(in srgb,var(--h) 78%,#000)}
+.t-couleurs>.p.xx{background:color-mix(in srgb,var(--h) 17%,#fff)}
+.t-couleurs>.p>i{background:var(--h);box-shadow:inset 0 -5px 0 rgba(0,0,0,.16)}
+.t-couleurs>.p>i::after{content:"";position:absolute;inset:0;margin:auto;height:min(40%,24px);aspect-ratio:1;border-radius:50%;background:#fff}
+.t-couleurs>.q{background:color-mix(in srgb,var(--h) 30%,#fff)}
+.t-couleurs>.q>i{background:var(--h)}
+.t-couleurs>.q>i::after{content:"";position:absolute;inset:0;margin:auto;height:min(46%,24px);max-width:64%;aspect-ratio:1;border-radius:50%;border:4px solid #fff}
+.t-couleurs.fin>.q>i::after{border-width:3px}
+.mini>.t-couleurs>.q>i::after{border-width:2px}
+.t-couleurs>.k.row:not(.onbank)>span{color:color-mix(in srgb,var(--h) 70%,#000)}
+.t-couleurs>.k.ok:not(.onbank)>span{background:var(--h);color:#fff}
+.t-couleurs>.k.onbank.ok>span{background:#fff;color:#3f3650}
+
+/* ===== Contraste fort : pour bien voir, même en plein soleil ===== */
+.t-contraste{
+  --page:#000;--card:#000;--ink:#fff;--soft:#e2e2e2;--edge:#fff;
+  --accent:#ffe600;--accent2:#b8a600;--accentInk:#000;--gold:#ffe600;--btn:#fff;--btnInk:#000;--focus:#38b6ff;
+  --land1:#000;--land:#000;--pool:#2b2b2b;--wave:rgba(255,255,255,.0);
+  --bank:#fff;--bankInk:#000;--onland:#fff;--onpool:#fff;--clue:#fff;--okB:#ffe600;--okI:#000;
+  --heart:#ff5c6c;--heartOff:#555;--badB:#fff;--badI:#d1002a;--mark:#fff;--twin:#38b6ff;--star:#fff;
+  --lb:#fff;--lc:#fff;--nb:#8f8f8f;--nl:#000;--veil:rgba(70,70,70,.82)}
+.t-contraste>.c{--rad:8px}
+.t-contraste>.p{background:#000;box-shadow:inset 0 0 0 3px #fff;color:#fff}
+.t-contraste>.p>i{background:#ffe600}
+.t-contraste>.q{background:#000;box-shadow:inset 0 0 0 2px #9a9a9a}
+.t-contraste>.q>i{background:repeating-linear-gradient(#ffe600 0 7px,#000 7px 10px)}
+.de.t-contraste>.q>i{background:repeating-linear-gradient(90deg,#ffe600 0 7px,#000 7px 10px)}
+.t-contraste>.q.lamp>b{color:#000}
+.t-contraste #sheetA .soft{box-shadow:inset 0 0 0 2px #fff}
+.t-contraste .chap,.t-contraste .card{box-shadow:inset 0 0 0 2px #fff}
+.t-contraste .dot{box-shadow:inset 0 0 0 2px #777}
+
+/* Lanternes : elles s'illuminent quand leur compte est bon */
+.q.lamp>b{color:#3a2410}
+.t-canal>.q.lamp.ok,.t-lac>.q.lamp.ok,.t-etang>.q.lamp.ok{--lb:#ffd04f;--lc:#c2541d;filter:drop-shadow(0 0 7px rgba(255,215,90,.9))}
+.t-bois>.q.lamp.ok{--lb:#f2c14c;--lc:#fff1c9}
+.t-encre>.q.lamp>b{color:#c8351a}
+.t-encre>.q.lamp.ok{--lb:#ef5a3c}.t-encre>.q.lamp.ok>b{color:#fff}
+.t-couleurs>.q.lamp>b{color:#3f3650}
+.t-couleurs>.q.lamp.ok{--lb:#3f3650}.t-couleurs>.q.lamp.ok>b{color:#fff}
+.t-contraste>.q.lamp.ok{--lb:#ffe600;--lc:#ffe600}
+/* Étoiles couvertes */
+.t-canal>.q.on>.st,.t-lac>.q.on>.st,.t-etang>.q.on>.st,.t-bois>.q.on>.st{color:#fff}
+.t-encre>.q.on>.st{color:#fff}
+.t-contraste>.q.on>.st{--sf:#fff;--ss:#000}
+
+/* Matières qui ne sont pas de l'eau */
+.t-bois>.pool::after{-webkit-mask:none;mask:none;animation:none;inset:0;background:linear-gradient(112deg,transparent 0 24%,var(--wave) 24% 40%,transparent 40% 47%,var(--wave) 47% 51%,transparent 51%)}
+.t-couleurs>.pool::after,.t-encre>.pool::after,.t-contraste>.pool::after{display:none}
+.t-encre .icon,.t-encre .soft,.t-encre .seg,.t-encre .rb .ico,.t-couleurs .icon,.t-couleurs .soft{box-shadow:inset 0 0 0 2px var(--edge)}
