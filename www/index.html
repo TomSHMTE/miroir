@@ -46,20 +46,17 @@
 <section id="game" class="screen" hidden>
   <div class="bar">
     <button class="icon" data-back="levels" aria-label="Retour aux niveaux">‹</button>
-    <div class="ttl"><b id="gLevel">Niveau 1</b><span id="gWorld"></span></div>
+    <div class="ttl"><b id="gLevel">Niveau 1</b><button id="rules" aria-label="Voir les règles du niveau"></button></div>
     <div id="hearts" aria-label="Vies"></div>
   </div>
-  <button id="rules" aria-label="Voir les règles du niveau"></button>
   <div class="boardwrap"><div id="board"></div></div>
-  <div class="tools" role="group" aria-label="Outil">
-    <button id="toolX" class="tool" aria-pressed="true"><span class="ix">✕</span>Croix</button>
-    <button id="toolF" class="tool" aria-pressed="false"><span class="if"></span>Colorier</button>
-  </div>
   <p class="tiny" id="tip">Touche deux fois une case pour la colorier.</p>
-  <div class="actions">
-    <button class="soft" id="undoBtn">Annuler</button>
-    <button class="soft" id="hintBtn">Indice <span id="hintN"></span></button>
-    <button class="soft" id="restartBtn">Recommencer</button>
+  <div class="dock">
+    <button id="toolX" class="rb" aria-pressed="true"><span class="ico ix">✕</span>Croix</button>
+    <button id="toolF" class="rb" aria-pressed="false"><span class="ico"><span class="if"></span></span>Colorier</button>
+    <button id="hintBtn" class="rb"><span class="ico">?<em id="hintN"></em></span>Indice</button>
+    <button id="undoBtn" class="rb"><span class="ico">↶</span>Annuler</button>
+    <button id="moreBtn" class="rb"><span class="ico">⋯</span>Plus</button>
   </div>
 </section>
 

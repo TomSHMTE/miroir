@@ -28,8 +28,8 @@ document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click'
 let LEVELS = [];
 const WORLD_TXT = {
   Reflet: 'On colorie d\'un côté, le reflet apparaît de l\'autre.',
-  Envers: 'Nouveau : on joue à droite.',
-  Lac: 'Nouveau : le miroir se couche, on joue en haut.',
+  Envers: 'Nouveau : on joue de l\'autre côté du miroir.',
+  Lac: 'Nouveau : le miroir change de sens.',
   Lanternes: 'Nouveau : les lanternes comptent les reflets autour d\'elles.',
   Brume: 'Nouveau : des chiffres se cachent.',
   'Étoiles': 'Nouveau : les étoiles doivent être couvertes.',
@@ -106,12 +106,27 @@ const featuresOf = l => {
   return f;
 };
 
+// Une grille se joue à l'identique en « miroir debout » ou « miroir couché » :
+// seule la présentation change. On prend celle qui donne les plus grandes cases
+// sur cet écran (sur un téléphone, les grilles larges passent souvent en hauteur).
+const TWIN = { classique: 'portrait', portrait: 'classique', envers: 'portrait-envers', 'portrait-envers': 'envers' };
+function cellSize(mode, n, m) {
+  const W = Math.min(innerWidth, 560) - 70, H = innerHeight - 230;
+  return mode.startsWith('portrait')
+    ? Math.min(W / (m + SQUASH), H / (n + n * SQUASH + SQUASH))
+    : Math.min(W / (m + m * SQUASH + SQUASH), H / (n + SQUASH));
+}
+function bestMode(l) {
+  const own = cellSize(l.mode, l.n, l.m), twin = cellSize(TWIN[l.mode], l.n, l.m);
+  return twin > own * 1.12 ? TWIN[l.mode] : l.mode;
+}
+
 function startLevel(i) {
-  idx = i; L = LEVELS[i]; over = false;
+  idx = i; L = { ...LEVELS[i] }; L.mode = bestMode(L); over = false;
   st = Array.from({ length: L.n }, () => new Array(L.m).fill(0));
   hearts = 3; undo = []; hints = 3; t0 = Date.now();
   $('gLevel').textContent = 'Niveau ' + L.id;
-  $('gWorld').textContent = L.world + ' · ' + L.tier;
+  $('gLevel').title = L.world + ' · ' + L.tier;
   $('tip').hidden = i >= 8;
   drawRules(); draw(); drawHearts();
   show('game'); layout();
@@ -143,7 +158,7 @@ function levelRules() {
   return k.map(x => RULES[x]());
 }
 function drawRules() {
-  $('rules').innerHTML = levelRules().map(([ic]) => ic).join('') + '<span class="rl">Règles</span>';
+  $('rules').innerHTML = levelRules().slice(2).map(([ic]) => ic).join('') + '<span class="rl">Règles</span>';
 }
 $('rules').onclick = () => sheet('Règles du niveau', '<div class="rlist">' + levelRules().map(([ic, t]) => `<p>${ic}<span>${esc(t)}</span></p>`).join('') + '</div>', [['Compris !', 'big']]);
 
@@ -175,25 +190,34 @@ function pos(kind, r, c) {
 }
 const at = (k, r, c) => { const [a, b] = pos(k, r, c); return `grid-row:${a};grid-column:${b}`; };
 
+// Mise en page : le reflet est « tassé » le long du miroir (environ 70 %), comme un
+// reflet dans l'eau vu de biais. On ne le touche jamais, seule la grille de jeu a
+// besoin de grandes cases.
+const SQUASH = 0.7;
 function layout() {
-  const port = L.mode.startsWith('portrait'), n = L.n, m = L.m;
-  const cols = port ? m + 1 : 2 * m + 1, rows = port ? 2 * n + 1 : n + 1;
+  const n = L.n, m = L.m, port = L.mode.startsWith('portrait');
   const b = $('board');
-  const big = cols > 11 || rows > 11;
+  const big = Math.max(n, m) >= 6;
   const gap = big ? 3 : 5, pad = big ? 8 : 12;
   b.style.gap = gap + 'px'; b.style.padding = pad + 'px';
-  b.style.gridTemplateColumns = port ? `repeat(${m + 1},var(--s))`
-    : L.mode === 'envers' ? `var(--s) repeat(${m},var(--s)) 6px repeat(${m},var(--s))`
-    : `repeat(${m},var(--s)) 6px repeat(${m},var(--s)) var(--s)`;
-  b.style.gridTemplateRows = L.mode === 'portrait' ? `repeat(${n},var(--s)) 6px repeat(${n},var(--s)) var(--s)`
-    : L.mode === 'portrait-envers' ? `var(--s) repeat(${n},var(--s)) 6px repeat(${n},var(--s))` : `var(--s) repeat(${n},var(--s))`;
+  const S = 'var(--s)', R = 'var(--r)', rep = (k, v) => `repeat(${k},${v})`;
+  if (L.mode === 'portrait') { b.style.gridTemplateColumns = `${rep(m, S)} ${R}`; b.style.gridTemplateRows = `${rep(n, S)} 6px ${rep(n, R)} ${R}`; }
+  else if (L.mode === 'portrait-envers') { b.style.gridTemplateColumns = `${rep(m, S)} ${R}`; b.style.gridTemplateRows = `${R} ${rep(n, R)} 6px ${rep(n, S)}`; }
+  else if (L.mode === 'envers') { b.style.gridTemplateColumns = `${R} ${rep(m, R)} 6px ${rep(m, S)}`; b.style.gridTemplateRows = `${R} ${rep(n, S)}`; }
+  else { b.style.gridTemplateColumns = `${rep(m, S)} 6px ${rep(m, R)} ${R}`; b.style.gridTemplateRows = `${R} ${rep(n, S)}`; }
+  b.style.setProperty('--wave', port ? '0deg' : '90deg');
   // Place disponible : la largeur de l'écran, et la hauteur laissée par le reste de l'écran.
-  b.style.setProperty('--s', '10px');
+  b.style.setProperty('--s', '10px'); b.style.setProperty('--r', '7px');
   const g = $('game'), rest = g.scrollHeight - g.querySelector('.boardwrap').offsetHeight;
-  const W = Math.min(innerWidth, 560) - 28 - 2 * pad - 6 - gap * cols;
-  const H = innerHeight - rest - 8 - 2 * pad - 6 - gap * rows;
-  const s = Math.max(18, Math.floor(Math.min(68, W / cols, H / rows)));
+  const tracksW = port ? m + 1 : 2 * m + 1, tracksH = port ? 2 * n + 1 : n + 1;
+  const W = Math.min(innerWidth, 560) - 28 - 2 * pad - (port ? 0 : 6) - gap * tracksW;
+  const H = innerHeight - rest - 8 - 2 * pad - (port ? 6 : 0) - gap * tracksH;
+  // Unités de taille le long de chaque axe (une case de jeu = 1, une case du reflet = SQUASH).
+  const uW = port ? m + SQUASH : m + m * SQUASH + SQUASH;
+  const uH = port ? n + n * SQUASH + SQUASH : n + SQUASH;
+  const s = Math.max(20, Math.floor(Math.min(72, W / uW, H / uH)));
   b.style.setProperty('--s', s + 'px');
+  b.style.setProperty('--r', Math.round(s * SQUASH) + 'px');
 }
 addEventListener('resize', () => { if (L && !$('game').hidden) layout(); });
 
@@ -232,7 +256,7 @@ function draw(fx = {}) {
     : L.mode === 'portrait-envers' ? `<div class="mir h" style="grid-row:${n + 2};grid-column:1/${m + 1}"></div>`
     : `<div class="mir" style="grid-row:2/span ${n};grid-column:${L.mode === 'envers' ? m + 2 : m + 1}"></div>`;
   $('board').innerHTML = h;
-  $('hintN').textContent = '(' + hints + ')';
+  $('hintN').textContent = hints;
   $('hintBtn').disabled = !hints;
   $('undoBtn').disabled = !undo.length;
 }
@@ -293,7 +317,13 @@ const setTool = t => { tool = t; $('toolX').setAttribute('aria-pressed', t === '
 $('toolX').onclick = () => setTool('X');
 $('toolF').onclick = () => setTool('F');
 $('undoBtn').onclick = () => { const u = undo.pop(); if (u && st[u[0]][u[1]] !== 1 && st[u[0]][u[1]] !== 3) st[u[0]][u[1]] = u[2]; draw(); };
-$('restartBtn').onclick = () => sheet('Recommencer ?', '<p>La grille sera vidée et tes 3 vies reviennent.</p>', [['Recommencer', 'big', () => startLevel(idx)], ['Continuer', 'soft']]);
+$('moreBtn').onclick = () => sheet('Niveau ' + L.id, `<p>${esc(L.world)} · ${esc(L.tier)}</p>`, [
+  ['Recommencer la grille', 'soft', () => sheet('Recommencer ?', '<p>La grille sera vidée et tes 3 vies reviennent.</p>', [['Recommencer', 'big', () => startLevel(idx)], ['Continuer', 'soft']])],
+  ['Règles du niveau', 'soft', () => $('rules').click()],
+  ['Réglages', 'soft', () => $('settingsBtn').click()],
+  ['Tous les niveaux', 'soft', () => show('levels')],
+  ['Continuer', 'big'],
+]);
 
 // ---------- Indice ----------
 // Cherche une case que l'on peut déduire avec ce qui est déjà joué.
