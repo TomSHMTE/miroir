@@ -43,7 +43,7 @@ h2,h3,.big,.soft,.ttl,.k,.c b,.dock,.logo{font-family:Fredoka,"Segoe UI",system-
 .bar h2{margin:0;font-size:25px;font-weight:600;flex:1}
 .gbar{color:var(--top)}
 .ttl{flex:1;line-height:1.08}
-.ttl b{display:block;font-size:24px;font-weight:600}
+.ttl b{display:block;font-size:24px;font-weight:600;white-space:nowrap}
 .ttl span{font-size:15px;font-weight:500;opacity:.85}
 #hearts{display:flex;gap:3px;color:var(--heart)}
 #hearts svg{width:25px;height:25px}
@@ -78,6 +78,11 @@ h2,h3,.big,.soft,.ttl,.k,.c b,.dock,.logo{font-family:Fredoka,"Segoe UI",system-
 .dot{height:60px;border-radius:16px;background:var(--page);font:600 21px/1 Fredoka,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .dot i{display:flex;gap:1px;height:12px;color:var(--gold)}
 .dot i svg{width:12px;height:12px}
+.dots.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dots.four .dot{height:66px;background:var(--btn);background:var(--page)}
+.dot em{font:400 15px/1 Atkinson,sans-serif;color:var(--soft)}
+#testList .chap{padding:12px 14px 2px}#testList h3{margin:0 0 4px}
+.dot.grand{box-shadow:inset 0 0 0 3px var(--accent)}
 .dot.cur{background:var(--accent);color:var(--accentInk)}
 .dot.lock{color:var(--soft);opacity:.6}
 .dot.lock svg{width:22px;height:22px}
@@ -121,7 +126,6 @@ h2,h3,.big,.soft,.ttl,.k,.c b,.dock,.logo{font-family:Fredoka,"Segoe UI",system-
 .q.no.xx::after,.q.lamp.xx::after{display:none}
 .q.twin{box-shadow:0 0 0 3px var(--twin)!important}
 .q>.st{inset:0;margin:auto;width:min(80%,40px);height:min(86%,40px);color:var(--star)}
-.co.fin>.q>.no,.de.fin>.q>.no{overflow:hidden}
 .k{display:grid;place-items:center;font-weight:700;font-size:var(--fc);line-height:1;color:var(--clue);position:relative}
 .k.onbank{color:var(--bankInk);font-size:var(--fb)}
 .k.onland{color:var(--onland)}
@@ -130,6 +134,31 @@ h2,h3,.big,.soft,.ttl,.k,.c b,.dock,.logo{font-family:Fredoka,"Segoe UI",system-
 .k.hid{opacity:.72}
 .bd.win>.p.on>i,.bd.win>.q.on>i{animation:cheer .55s var(--d,0s) both}
 @keyframes cheer{40%{scale:1.180}}
+
+/* Chiffres marqués : un trait = cases collées, des points = cases séparées */
+.k.kd{align-content:center;gap:2px}
+.k.kd>span{height:1.080em;border-radius:.54em}
+.k u{display:block;width:28px;height:8px;text-decoration:none}
+.k u.glued{border-radius:4px;background:currentColor}
+.k u.apart{background:radial-gradient(circle closest-side,currentColor 92%,transparent) 0 0/10px 8px repeat-x;width:30px}
+
+/* Courant : une bande où défilent des flèches, dans le sens du décalage */
+.flow{position:relative;overflow:hidden;border-radius:12px;background:var(--cur,rgba(255,255,255,.2))}
+.co>.flow{margin:0 -9px;border-radius:0}
+.de>.flow{margin:0 -2px}
+.flow::before{content:"";position:absolute;background:var(--curA,rgba(255,255,255,.85));--ar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cpath d='m11 8 7 7-7 7' fill='none' stroke='%23000' stroke-width='3.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");-webkit-mask:var(--ar) 0 50%/30px 30px repeat-x;mask:var(--ar) 0 50%/30px 30px repeat-x;inset:0 -30px 0 -30px;animation:run 1.600s linear infinite}
+.flow.bwd{scale:-1 1}
+.de>.flow::before{--ar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cpath d='m8 11 7 7 7-7' fill='none' stroke='%23000' stroke-width='3.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");-webkit-mask:var(--ar) 50% 0/30px 30px repeat-y;mask:var(--ar) 50% 0/30px 30px repeat-y;inset:-30px 0;animation-name:runv}
+.de>.flow.bwd{scale:1 -1}
+@keyframes run{to{transform:translateX(30px)}}
+@keyframes runv{to{transform:translateY(30px)}}
+.q.cur.on>i{animation:slip .5s cubic-bezier(.4,0,.2,1)}
+@keyframes slip{from{translate:var(--dx,0) var(--dy,0)}30%{translate:var(--dx,0) var(--dy,0)}}
+
+/* Petites cases : on vise du doigt */
+.aiming>.p.ax{filter:brightness(.9)}
+.aiming>.p.aim{filter:none;outline:5px solid var(--focus,#143a63);outline-offset:0;z-index:3}
+.q.eye{box-shadow:0 0 0 3px var(--twin)!important}
 
 /* Aide des premiers niveaux */
 #coach{position:relative;z-index:2;flex:none;margin:0 12px 8px;padding:10px 14px;border-radius:16px;background:var(--btn);color:var(--btnInk);font-size:18px;line-height:1.250;text-align:center;min-height:66px;display:grid;place-items:center;text-wrap:balance}

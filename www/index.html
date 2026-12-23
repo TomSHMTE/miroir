@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2c2459">
+<meta name="theme-color" content="#c3e0f8">
 <title>Mirodoku</title>
 <link rel="preload" href="fonts/fredoka-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -75,21 +75,21 @@
   <div class="world" id="homeWorld"></div>
   <div class="homebox">
     <button class="big" id="playBtn">Jouer</button>
-    <button class="soft" id="styleBtn">Choisir ma version</button>
     <div class="pair"><button class="soft" id="levelsBtn">Niveaux</button><button class="soft" id="settingsBtn">Réglages</button></div>
   </div>
 </section>
 
-<!-- Choix de la version -->
+<!-- Ambiances : style de base et futurs packs (?choix) -->
 <section id="style" class="screen page" hidden>
-  <div class="bar"><button class="icon" data-back="home" aria-label="Retour"><svg><use href="#i-back"/></svg></button><h2>Choisir ma version</h2></div>
-  <div class="scroll">
-    <h3>La disposition</h3>
-    <div class="cards" id="cLayouts"></div>
-    <h3>L'ambiance</h3>
-    <div class="cards" id="cThemes"></div>
-  </div>
-  <div class="foot"><button class="big" id="tryBtn">Essayer</button><button class="soft" id="sendBtn"><svg><use href="#i-send"/></svg>Envoyer mon choix</button></div>
+  <div class="bar"><button class="icon" data-back="home" aria-label="Retour"><svg><use href="#i-back"/></svg></button><h2>Ambiances</h2></div>
+  <div class="scroll"><div class="cards" id="cThemes"></div></div>
+  <div class="foot"><button class="big" id="tryBtn">Essayer</button></div>
+</section>
+
+<!-- Mécaniques à valider (?essais) -->
+<section id="tests" class="screen page" hidden>
+  <div class="bar"><button class="icon" data-back="home" aria-label="Retour"><svg><use href="#i-back"/></svg></button><h2>Essais difficiles</h2></div>
+  <div class="scroll" id="testList"></div>
 </section>
 
 <!-- Liste des niveaux -->
@@ -102,7 +102,7 @@
 <section id="game" class="screen" hidden>
   <div class="sc" id="scene"><div class="land"></div><div class="pool"></div><div class="bank"></div></div>
   <div class="bar gbar">
-    <button class="icon" data-back="levels" aria-label="Retour aux niveaux"><svg><use href="#i-back"/></svg></button>
+    <button class="icon" data-back="list" aria-label="Retour à la liste"><svg><use href="#i-back"/></svg></button>
     <div class="ttl"><b id="gLevel">Niveau 1</b><span id="gWorld"></span></div>
     <div id="hearts" role="img" aria-label="3 vies"></div>
     <button class="icon" id="moreBtn" aria-label="Menu"><svg><use href="#i-more"/></svg></button>
