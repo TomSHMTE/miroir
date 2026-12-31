@@ -2,7 +2,8 @@
 :root{--bd:180deg}.de{--bd:90deg}
 
 /* Une ambiance = une classe t-xxx. Les règles visent les enfants directs (>)
-   pour que les aperçus d'une ambiance ne débordent pas sur une autre. */
+   pour que les aperçus d'une ambiance ne débordent pas sur une autre.
+   --wave : couleur de la lumière sur l'eau ou la vitre (www/effets.js). */
 
 /* ===== Fenêtres du soir : on allume les fenêtres, elles se reflètent dans le canal ===== */
 .t-canal{
@@ -27,12 +28,13 @@
   --land1:#d8ebfb;--land:linear-gradient(#c3e0f8,#eef7fe);--pool:linear-gradient(#1b5c9a,#0f4078);--wave:rgba(255,255,255,.17);
   --bank:linear-gradient(var(--bd),#f7e6bd 0 66%,#dcbf83 66%);--onland:#143a63;--onpool:#fff;--clue:#fff;--clueOk:#76a7d3;--clueHid:#b5d3ee;
   --heart:#ee4058;--heartOff:rgba(20,58,99,.22);--badB:#ffe0e3;--badI:#cf2039;--mark:rgba(255,255,255,.65);--twin:#fff;--star:#ffe680;
-  --cur:rgba(170,225,255,.42);--curA:#fff;
+  --cur:rgba(170,225,255,.42);--curA:#fff;--focus:#143a63;
   --ref:#ff8a68;--ref2:#ffd0bf;--lb:#fff3c4;--lc:#e0902a;--ck:#07284f;--cl:#a9d2f7}
+.bd.t-lac{--eh:4px}
 .t-lac>.c{--rad:14px}
-.t-lac>.p{background:#fff;box-shadow:0 4px 0 #b4cfe6;color:#7391ad}
-.t-lac>.p.xx{background:#e1ecf6;box-shadow:0 4px 0 #b9cfe2}
-.t-lac>.p>i{background:radial-gradient(120% 90% at 30% 12%,#ffa98f 0 18%,transparent 40%),linear-gradient(#ff7f5c,#f45d38);box-shadow:0 4px 0 #c5411f}
+.t-lac>.p{background:#fff;box-shadow:inset 0 calc(-1*var(--eh)) 0 #b4cfe6;color:#7391ad;transition:background .15s}
+.t-lac>.p.xx{background:#dfeaf5;box-shadow:inset 0 calc(-1*var(--eh)) 0 #b9cfe2}
+.t-lac>.p>i{background:radial-gradient(90% 70% at 30% 6%,rgba(255,190,168,.95),rgba(255,176,152,.55) 45%,transparent 72%),linear-gradient(#ff7f5c,#f45d38);box-shadow:inset 0 calc(-1*var(--eh)) 0 #c5411f}
 .t-lac>.q{background:rgba(255,255,255,.17)}
 
 /* ===== Jardin d'eau : des camélias au bord de l'étang ===== */
@@ -43,11 +45,12 @@
   --bank:repeating-linear-gradient(calc(var(--bd) - 90deg),rgba(90,50,15,.35) 0 2px,transparent 2px 46px),linear-gradient(var(--bd),#d8a96c 0 70%,#a87439 70%);--onland:#174b31;--onpool:#fff;--clue:#fff;
   --heart:#e7336a;--heartOff:rgba(23,75,49,.22);--badB:#ffe0e6;--badI:#bd1f45;--mark:rgba(230,255,245,.6);--twin:#fff;--star:#ffe680;
   --f1:#ec4d88;--f2:#f985ae;--f3:#ffd45c;--lb:#fff6d6;--lc:#d78a25;--ck:#0a434c;--cl:#9fe0d6}
+.bd.t-etang{--eh:4px}
 .t-etang>.c{--rad:16px}
-.t-etang>.p{background:#f8fcf3;box-shadow:0 4px 0 #93b87c;color:#7a9a76}
+.t-etang>.p{background:#f8fcf3;box-shadow:inset 0 calc(-1*var(--eh)) 0 #93b87c;color:#7a9a76}
 .t-etang>.p.xx{background:#e3efd8}
-.t-etang>.p>i{background:#2f7a4c;box-shadow:0 4px 0 #1d5835}
-.t-etang>.p>i>svg{inset:5%;width:90%;height:90%}
+.t-etang>.p>i{background:#2f7a4c;box-shadow:inset 0 calc(-1*var(--eh)) 0 #1d5835}
+.t-etang>.p>i>svg{inset:4% 5% 8%;width:90%;height:86%}
 .t-etang>.q{background:rgba(220,255,245,.15);--f1:#ff8fb8;--f2:#ffc0d6;--f3:#ffe08a}
 .t-etang>.q>i>svg{inset:3%;width:94%;height:94%}
 
@@ -133,9 +136,6 @@
 .t-encre>.q.on>.st{color:#fff}
 .t-contraste>.q.on>.st{--sf:#fff;--ss:#000}
 
-/* Matières qui ne sont pas de l'eau */
-.t-bois>.pool::after{-webkit-mask:none;mask:none;animation:none;inset:0;background:linear-gradient(112deg,transparent 0 24%,var(--wave) 24% 40%,transparent 40% 47%,var(--wave) 47% 51%,transparent 51%)}
-.t-couleurs>.pool::after,.t-encre>.pool::after,.t-contraste>.pool::after{display:none}
-.t-encre .icon,.t-encre .soft,.t-encre .seg,.t-encre .rb .ico,.t-couleurs .icon,.t-couleurs .soft{box-shadow:inset 0 0 0 2px var(--edge)}
+.t-encre .icon,.t-encre .soft,.t-encre .seg,.t-encre .rb,.t-couleurs .icon,.t-couleurs .soft{box-shadow:inset 0 0 0 2px var(--edge)}
 .t-couleurs,.t-encre{--cur:rgba(60,70,110,.16);--curA:rgba(50,55,90,.75)}
 .t-contraste{--cur:#444;--curA:#fff}

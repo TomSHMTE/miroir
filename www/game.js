@@ -10,12 +10,14 @@ const use = (id, cls = '') => `<svg class="${cls}" aria-hidden="true"><use href=
 // ---------- Ambiances : « lac » est le style de base, les autres serviront de packs ----------
 // on / ref : dessin de la case et de son reflet (sinon, fait en CSS).
 // no : ce qui empêche le reflet [miroir couché, miroir debout]. Noms et verbes : www/textes.js.
-const EAU = ['a-wob', 'a-sharp'];
+// mat : matière du reflet (eau si le miroir est couché, vitre s'il est debout ; « vitre » : toujours une vitre).
+// etin : étincelles, sur la terre puis dans le reflet.
+const EAU = ['a-wob', 'a-sharp'], ETIN = [['#f3a81c', '#ff7d58', '#ffc94d'], ['#ffe28a', '#ffffff', '#ffb199']];
 const THEMES = {
-  canal: { bar: '#2f2563', ref: EAU, no: ['a-boat', 'a-crack'], lamp: 'a-lamp' },
-  lac: { bar: '#c3e0f8', ref: EAU, no: ['a-rock', 'a-crack'], lamp: 'a-lamp' },
-  etang: { bar: '#dcefcb', on: ['a-flower'], ref: ['a-flower', 'a-flower'], no: ['a-pad', 'a-crack'], lamp: 'a-lamp' },
-  bois: { bar: '#e6b676', no: ['a-plate', 'a-plate'], lamp: 'a-disc' },
+  canal: { mat: 'eau', bar: '#2f2563', ref: EAU, no: ['a-boat', 'a-crack'], lamp: 'a-lamp' },
+  lac: { mat: 'eau', flot: '112,190,250', bar: '#c3e0f8', ref: EAU, no: ['a-rock', 'a-crack'], lamp: 'a-lamp' },
+  etang: { mat: 'eau', bar: '#dcefcb', on: ['a-flower'], ref: ['a-flower', 'a-flower'], no: ['a-pad', 'a-crack'], lamp: 'a-lamp' },
+  bois: { mat: 'vitre', bar: '#e6b676', no: ['a-plate', 'a-plate'], lamp: 'a-disc' },
   encre: { bar: '#ffffff', on: ['a-blob0', 'a-blob1', 'a-blob2'], ref: 'on', no: ['a-tape', 'a-tape'], lamp: 'a-disc' },
   couleurs: { bar: '#fbf7f3', no: ['a-no', 'a-no'], lamp: 'a-disc' },
   contraste: { bar: '#000000', no: ['a-no', 'a-no'], lamp: 'a-disc' },
@@ -160,7 +162,7 @@ function build(bd, l, theme, { mini = false, both = false } = {}) {
       h += `<${tag} class="c p" data-r="${r}" data-c="${c}" style="${at('p', r, c)};${hue(r, c)}"><i>${art(r, c)}</i>${use('i-x', 'x')}</${tag}>`;
       const lamp = l.numbers.find(x => x.r === r && x.c === c), no = bit(l.blocked[r], c) && !lamp, star = bit(l.stars[r], c);
       const d = l.shift?.[co ? r : c] || 0, slide = d ? (co ? `--dx:${-100 * d}%;` : `--dy:${-100 * d}%;`) : '';
-      h += `<div class="c q ${lamp ? 'lamp' : no ? 'no' : ''} ${d ? 'cur' : ''}" style="${slide}${at('q', r, c)};${hue(r, c)}" aria-hidden="true">` +
+      h += `<div class="c q ${lamp ? 'lamp' : no ? 'no' : ''} ${d ? 'cur' : ''}" style="${slide}${at('q', r, c)};${hue(r, c)};--n:${(r * 3 + c * 5) % 7}" aria-hidden="true">` +
         (lamp ? use(t.lamp) + `<b>${lamp.k}</b>` : no ? use(t.no[side], 'no') : `<i>${refArt(r, c)}</i>${star ? use('i-star', 'st') : ''}`) + '</div>';
     }
   }
@@ -201,7 +203,7 @@ function paint(bd, l, st) {
 
 // Calcule les plus grandes cases possibles dans W x H, puis place le plateau et
 // le décor. Les cases peuvent s'étirer un peu pour occuper toute la place.
-function fit(bd, sc, l, box, { K = 36, B = 10, M = B + 34, gap = 5, max = 104, ratio = 1.4 } = {}) {
+function fit(bd, sc, l, box, { K = 36, B = 10, M = B + 34, gap = 4, max = 104, ratio = 1.4, edge = 4 } = {}) {
   const { n, m, flip, co } = l;
   // B : le trait du miroir. M : ce trait, plus les chiffres posés juste derrière, côté reflet.
   if (l.rowK || l.colK) { K += 6; M += 8; } // place pour la marque sous le chiffre
@@ -209,18 +211,22 @@ function fit(bd, sc, l, box, { K = 36, B = 10, M = B + 34, gap = 5, max = 104, r
   if (co) { w = (box.w - K - gap * m) / m; h = (box.h - M - gap * 2 * n) / (2 * n); }
   else { w = (box.w - M - gap * 2 * m) / (2 * m); h = (box.h - K - gap * n) / n; }
   w = Math.min(w, h * ratio, max); h = Math.min(h, w * ratio, max);
-  const rep = (x, v) => `repeat(${x},${v.toFixed(2)}px)`;
+  // Tout tombe sur des pixels entiers de l'écran : cases toutes égales, bords nets.
+  const dot = devicePixelRatio || 1, down = v => Math.floor(v * dot + 0.01) / dot, near = v => Math.round(v * dot) / dot;
+  w = down(w); h = down(h);
+  const rep = (x, v) => `repeat(${x},${v.toFixed(4)}px)`;
   const a = co ? h : w, count = co ? n : m; // le long de l'axe qui traverse le miroir
   const axis = `${rep(count, a)} ${M}px ${rep(count, a)}`;
   bd.style.gap = gap + 'px';
   bd.style.gridTemplateColumns = co ? `${rep(m, w)} ${K}px` : axis;
   bd.style.gridTemplateRows = co ? axis : `${K}px ${rep(n, h)}`;
   const bw = co ? m * (w + gap) + K : m * 2 * (w + gap) + M, bh = co ? n * 2 * (h + gap) + M : n * (h + gap) + K;
-  const x0 = box.x + (box.w - bw) / 2, y0 = box.y + (box.h - bh) / 2;
+  const x0 = near(box.x + (box.w - bw) / 2), y0 = near(box.y + (box.h - bh) / 2);
   bd.style.left = x0 - (box.ox || 0) + 'px'; bd.style.top = y0 - (box.oy || 0) + 'px';
   bd.style.width = bw + 'px'; bd.style.height = bh + 'px';
   bd.style.setProperty('--fl', Math.min(32, w * 0.76, h * 0.7).toFixed(1) + 'px');
   bd.style.setProperty('--B', B + 'px');
+  if (edge < 4) bd.style.setProperty('--eh', edge + 'px'); else bd.style.removeProperty('--eh');
   bd.style.setProperty('--fc', Math.min(30, (M - B) * 0.92, K * 0.86, w * 0.74, h * 0.74).toFixed(1) + 'px');
   // Décor : le trait du miroir traverse tout l'écran, du côté où on joue.
   const cut = (co ? y0 : x0) + count * (a + gap) + (flip ? M - B : 0), [land, pool, bank] = sc.children;
@@ -229,6 +235,12 @@ function fit(bd, sc, l, box, { K = 36, B = 10, M = B + 34, gap = 5, max = 104, r
   if (co) { put(first, { bottom: 'auto', height: cut + 'px' }); put(second, { top: cut + B + 'px' }); put(bank, { top: cut + 'px', bottom: 'auto', height: B + 'px' }); }
   else { put(first, { right: 'auto', width: cut + 'px' }); put(second, { left: cut + B + 'px' }); put(bank, { left: cut + 'px', right: 'auto', width: B + 'px' }); }
   return { w, h };
+}
+
+// L'eau ou la vitre d'un décor (www/effets.js). La couleur de la lumière vient du thème : --wave.
+function water(sc, theme, l, o = {}) {
+  const mat = THEMES[theme].mat, rgb = mat && getComputedStyle(sc).getPropertyValue('--wave').match(/[\d.]+/g)?.slice(0, 3).join();
+  return Effets.eau(sc.querySelector('.pool'), { rgb, tint: THEMES[theme].flot, glass: !l.co || mat === 'vitre', up: l.co && l.flip, ...o });
 }
 
 // ---------- Aperçus ----------
@@ -240,7 +252,8 @@ function mini(el, theme, l = SAMPLE) {
   build(bd, l, theme, { mini: true });
   paint(bd, l, l.st);
   const W = el.clientWidth || 170, H = el.clientHeight || 176;
-  fit(bd, sc, l, { x: 8, y: 7, w: W - 16, h: H - 14 }, { K: 22, B: 5, M: 27, gap: 3, max: 46 });
+  fit(bd, sc, l, { x: 8, y: 8, w: W - 16, h: H - 16 }, { K: 24, B: 6, M: 28, gap: 3, edge: 3, max: 46 });
+  water(sc, theme, l, { small: true });
 }
 // Une case seule, pour les règles et la barre d'outils.
 function swatch(kind) {
@@ -259,12 +272,13 @@ function swatch(kind) {
 // ---------- Écrans ----------
 const screens = ['home', 'style', 'tests', 'levels', 'game'];
 function show(id) {
-  if (id !== 'game') bars(false);
+  if (id !== 'game') { bars(false); Effets.stop(); }
   for (const s of screens) $(s).hidden = s !== id;
   if (id === 'levels') drawLevels();
   if (id === 'style') drawStyle();
   if (id === 'tests') drawTests();
   if (id === 'home') homeLabel();
+  Effets.wake();
 }
 // Barre d'état du téléphone : icônes claires quand le haut de l'écran est foncé.
 // Sur les anciens téléphones, le jeu s'arrête sous cette barre, qui reste claire : icônes foncées.
@@ -287,7 +301,13 @@ function applyTheme() {
   document.querySelector('meta[name=theme-color]').content = T().bar;
   const v = `<svg class="view" aria-hidden="true"><use href="#w-${set.theme}"/></svg>`;
   $('homeWorld').className = 'world t-' + set.theme;
-  $('homeWorld').innerHTML = `<div class="land"><h1 class="logo">Mirodoku</h1>${v}</div><div class="pool">${v}</div>`;
+  const wet = T().mat === 'eau';
+  $('homeWorld').innerHTML = `<div class="land"><h1 class="logo">Mirodoku</h1>${v}</div><div class="pool">${wet ? '' : v}</div>`;
+  if (wet) {
+    // Le paysage reflété est dessiné dans l'eau : on lui passe les dessins de la page.
+    const art = document.querySelector('body>svg').innerHTML;
+    water($('homeWorld'), set.theme, { co: 1 }, { view: { height: () => $('homeWorld').querySelector('.view').getBoundingClientRect().height, svg: (w, h) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${art}<use href="#w-${set.theme}" width="${w}" height="${h}"/></svg>` } });
+  }
   $('toolArt').innerHTML = swatch('on');
   $('toolName').textContent = W().verb;
 }
@@ -344,7 +364,7 @@ async function drawLevels() {
   $('chapters').innerHTML = range(total).map(k => {
     const l = info(k * CHAP), got = range(CHAP).filter(x => isDone(k * CHAP + x)).length;
     const txt = l.mood != null ? `${tx.endless} ${tx.moods[l.mood]}` : tx.worldTxt[l.world] || tx.mixed;
-    return `<details class="chap" data-w="${esc(l.world)}" data-k="${k}"><summary><b>${k + 1}. ${esc(world(l))}</b><span>${got ? tx.done(got, CHAP) : tx.span(k * CHAP + 1, (k + 1) * CHAP)}</span></summary><p>${esc(txt)}</p><div class="dots"></div></details>`;
+    return `<details class="chap" data-w="${esc(l.world)}" data-k="${k}"><summary><b>${k + 1}. ${esc(world(l))}</b><span>${got ? tx.done(got, CHAP) : tx.span(k * CHAP + 1, (k + 1) * CHAP)}</span>${use('i-down')}</summary><p>${esc(txt)}</p><div class="dots"></div></details>`;
   }).join('');
   // Les 50 boutons d'un chapitre ne sont créés qu'à son ouverture.
   document.querySelectorAll('#chapters .chap').forEach(d => {
@@ -369,6 +389,8 @@ function sheet(title, body, buttons, art) {
     $('sheetA').append(b);
   }
   $('sheet').hidden = false;
+  if (!Effets.calm.matches) $('sheet').firstElementChild.animate([{ opacity: 0, transform: 'translateY(18px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  $('sheet').firstElementChild.scrollTop = 0;
   if (art) { const m = document.createElement('div'); m.className = 'mini'; $('sheetArt').append(m); if (typeof art === 'function') art(m); else mini(m, set.theme, art); }
   $('sheetA').querySelector('button')?.focus({ preventScroll: true });
 }
@@ -427,7 +449,8 @@ async function startLevel(i, test = false) {
   $('game').style.setProperty('--bot', `var(--on${L.flip ? 'land' : 'pool'})`);
   build($('board'), L, set.theme, { both: set.both });
   $('toolArt').innerHTML = swatch('on');
-  show('game'); drawHearts(); update(); layout();
+  pool = water($('scene'), set.theme, L);
+  show('game'); drawHearts(); update(); layout(); enter(); okd = full();
   const queue = [];
   if (!set.seen.jeu) queue.push('jeu');
   for (const f of features(L)) if (!set.seen[f]) queue.push(f);
@@ -441,12 +464,17 @@ async function startLevel(i, test = false) {
   })();
 }
 function layout() {
-  const s = $('stage'), side = 9, tight = s.clientWidth < 380 || s.clientHeight < 520 || L.big;
+  const s = $('stage'), side = parseFloat(getComputedStyle($('stage')).getPropertyValue('--g')), tight = s.clientWidth < 380 || s.clientHeight < 520 || L.big;
   const size = fit($('board'), $('scene'), L,
-    { x: side, y: s.offsetTop + 3, w: s.clientWidth - 2 * side, h: s.clientHeight - 6, oy: s.offsetTop },
-    tight ? { K: 31, B: 8, M: L.big ? 36 : 39, gap: L.big ? 3 : 4 } : {}); // on rogne sur les marges, pas sur les cases
+    { x: side, y: s.offsetTop + 4, w: s.clientWidth - 2 * side, h: s.clientHeight - 8, oy: s.offsetTop },
+    tight ? { K: 31, B: 8, M: L.big ? 36 : 39, gap: L.big ? 3 : 4, edge: 3 } : {}); // on rogne sur les marges, pas sur les cases
   small = Math.min(size.w, size.h) < 44; // petites cases : on vise, puis on lève le doigt
   s.dataset.size = JSON.stringify(size);
+  if (pool) { // pas d'éclat de lumière sur les chiffres
+    const o = pool.cv.getBoundingClientRect();
+    pool.avoid = $('board').K.map(e => { const b = e.getBoundingClientRect(); return { x: b.x - o.x, y: b.y - o.y, w: b.width, h: b.height }; });
+  }
+  Effets.wake();
 }
 addEventListener('resize', () => { if (L && !$('game').hidden) layout(); });
 
@@ -465,8 +493,8 @@ function update() {
   $('undoBtn').disabled = !undo.length;
   coach();
 }
-function drawHearts(lost) {
-  $('hearts').innerHTML = range(3).map(i => `<svg class="${i < hearts ? '' : 'off'} ${i === lost ? 'lost' : ''}"><use href="#i-heart"/></svg>`).join('');
+function drawHearts(moved) {
+  $('hearts').innerHTML = range(3).map(i => `<svg class="${i < hearts ? '' : 'off'} ${i !== moved ? '' : i < hearts ? 'won' : 'lost'}"><use href="#i-heart"/></svg>`).join('');
   $('hearts').setAttribute('aria-label', tx.lives(hearts));
 }
 const cell = (r, c) => $('board').P[r * L.m + c];
@@ -480,13 +508,65 @@ function hot(r, c, ms = 900) {
 }
 function twin(r, c) { hot(r, c); const e = refl(r, c); e.classList.add('twin'); setTimeout(() => e.classList.remove('twin'), 420); }
 
+// ---------- Les moments : ronds dans l'eau, lignes réussies (dessins : www/effets.js) ----------
+let pool = null, okd = new Set(); // okd : lignes, colonnes et lanternes déjà fêtées
+const mid = e => { const a = $('app').getBoundingClientRect(), b = e.getBoundingClientRect(); return [b.x - a.x + b.width / 2, b.y - a.y + b.height / 2]; };
+// Étincelles au centre d'un élément, ou sur son bord (o.edge). o.wet : couleurs qui ressortent dans le reflet.
+function sparkle(e, o = {}) {
+  if (!e) return;
+  const b = e.getBoundingClientRect();
+  Effets.eclat(...mid(e), { hues: ETIN[o.wet ? 1 : 0], ...(o.edge ? { rx: b.width * 0.5, ry: b.height * 0.5 } : {}), ...o });
+}
+function ring(r, c, wait = 0) {
+  if (!pool) return;
+  const b = refl(r, c).getBoundingClientRect(), o = pool.cv.getBoundingClientRect();
+  Effets.rond(pool, b.x - o.x + b.width / 2, b.y - o.y + b.height / 2, Math.max(b.width, b.height) * 0.8, 120 + wait);
+}
+// Les cases apparaissent en partant de la ligne du miroir.
+function enter() {
+  const b = $('board'), { n, m, co, flip } = L, far = (r, c) => co ? (flip ? r : n - 1 - r) : (flip ? c : m - 1 - c), near = (r, c) => co ? (flip ? n - 1 - r : r) : (flip ? m - 1 - c : c);
+  // Côté jeu comme côté reflet, la distance au miroir est la même pour une case et son image.
+  [b.P, b.Q].forEach(a => a.forEach((e, i) => { const r = Math.floor(i / m), c = i % m; e.style.setProperty('--e', Math.min(far(r, c), a === b.Q ? near(r, c) : 99) * 28 + (co ? c : r) * 10 + 'ms'); }));
+  b.classList.add('enter'); setTimeout(() => b.classList.remove('enter'), 800);
+}
+// Ce qui est réussi à cet instant. Un chiffre caché n'est jamais fêté : cela donnerait sa valeur.
+function full() {
+  const s = new Set(), has = i => st[i].filter(x => x === 1).length;
+  L.rows.forEach((k, r) => { if (k != null && has(r) === k) s.add('row' + r); });
+  L.cols.forEach((k, c) => { if (k != null && st.reduce((a, x) => a + (x[c] === 1), 0) === k) s.add('col' + c); });
+  L.numbers.forEach(({ r, c, k }, i) => { if (around(L, st, r, c) === k) s.add('num' + i); });
+  return s;
+}
+// Un frisson part de la case jouée, court jusqu'au chiffre, et quelques étincelles s'envolent.
+function cheer(r0, c0) {
+  const was = okd; okd = full();
+  let first = true;
+  for (const k of okd) {
+    if (was.has(k)) continue;
+    const i = +k.slice(3), kind = k.slice(0, 3);
+    if (kind === 'num') { const { r, c } = L.numbers[i], e = $('board').Q[r * L.m + c]; pulse(e, 'lit', 700); sparkle(e, { n: 6, edge: 1, wet: 1, v: 70, s: 5.5, wait: 160 }); continue; }
+    const cells = range(kind === 'row' ? L.m : L.n).map(x => kind === 'row' ? [i, x] : [x, i]).filter(([r, c]) => st[r][c] === 1);
+    let end = 0;
+    for (const [r, c] of cells) {
+      const d = 60 + (Math.abs(r - r0) + Math.abs(c - c0)) * 55, p = cell(r, c), q = refl(r, c); end = Math.max(end, d);
+      for (const e of [p, q]) { e.style.setProperty('--dd', d + 'ms'); pulse(e, 'done', d + 560); }
+      sparkle(p, { n: 6, edge: 1, v: 75, s: 6.5, wait: d + 90 }); ring(r, c, d);
+    }
+    const num = $('board').K.find(e => e.dataset.k === k && !e.classList.contains('onland'));
+    num.style.setProperty('--dd', end + 90 + 'ms'); pulse(num, 'done', end + 750);
+    sparkle(num, { n: 9, v: 115, s: 7, wet: 1, wait: end + 190 });
+    if (first) { setTimeout(() => buzz(12), end + 150); first = false; }
+  }
+}
+function pulse(e, cls, ms) { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); clearTimeout(e['t' + cls]); e['t' + cls] = setTimeout(() => e.classList.remove(cls), ms); }
+
 function color(r, c) {
   if (st[r][c] === 1 || st[r][c] === 3) return;
   if (bit(L.sol[r], c)) {
     st[r][c] = 1; buzz(15);
     if (set.auto) autoCross(r, c);
-    update();
-    if (won()) win();
+    update(); ring(r, c);
+    if (won()) win(); else cheer(r, c);
   } else {
     st[r][c] = 3; hearts--; buzz([60, 40, 60]);
     update(); fx(r, c, 'shake'); drawHearts(hearts);
@@ -621,14 +701,15 @@ function newAid(k, next) {
 function useBuoy() {
   spend('buoy'); hearts = Math.min(3, hearts + 1); over = false;
   update(); drawHearts(hearts - 1); buzz(30);
+  sparkle($('hearts').children[hearts - 1], { n: 8, hues: ['#ee4058', '#ff8a98', '#ffc94d'] });
 }
 function useClear() {
   const hid = [...L.rows.map((v, i) => v == null && 'row' + i), ...L.cols.map((v, i) => v == null && 'col' + i)].filter(Boolean);
   spend('clear');
   // Copie : la grille du pack garde ses chiffres cachés si on recommence.
   L = { ...L, rows: L.sol.map(x => range(L.m).filter(c => bit(x, c)).length), cols: range(L.m).map(c => L.sol.filter(x => bit(x, c)).length) };
-  build($('board'), L, set.theme, { both: set.both }); update(); layout(); buzz(30);
-  const e = $('board').K.filter(x => hid.includes(x.dataset.k)); e.forEach(x => x.classList.add('shown')); setTimeout(() => e.forEach(x => x.classList.remove('shown')), 2400);
+  build($('board'), L, set.theme, { both: set.both }); update(); layout(); buzz(30); okd = full();
+  const e = $('board').K.filter(x => hid.includes(x.dataset.k)); e.forEach((x, i) => { x.classList.add('shown'); sparkle(x, { n: 5, wet: 1, v: 80, s: 5, wait: 80 + i * 70 }); }); setTimeout(() => e.forEach(x => x.classList.remove('shown')), 2400);
 }
 function startWave() { wave = { by: 'r', at: null }; $('waveBar').hidden = $('waveTip').hidden = false; $('game').classList.add('waving'); waveBy('r'); }
 function endWave() { waveAt(null); wave = null; $('waveBar').hidden = $('waveTip').hidden = true; $('game').classList.remove('waving'); }
@@ -640,11 +721,15 @@ function fillWave(h) {
   const todo = cells.filter(([r, c]) => bit(L.sol[r], c) ? st[r][c] !== 1 : st[r][c] < 2);
   if (!todo.length) { waveAt(null); $('waveTip').textContent = tx.waveFull; return; }
   spend('wave'); endWave();
-  for (const [r, c] of todo) st[r][c] = bit(L.sol[r], c) ? 1 : 2;
+  todo.forEach(([r, c], i) => {
+    st[r][c] = bit(L.sol[r], c) ? 1 : 2;
+    for (const e of [cell(r, c), refl(r, c)]) { e.style.setProperty('--td', i * 70 + 'ms'); setTimeout(() => e.style.removeProperty('--td'), 1200); }
+    if (st[r][c] === 1) ring(r, c, i * 70);
+  });
   if (set.auto) for (const [r, c] of todo) if (st[r][c] === 1) autoCross(r, c);
   undo = []; update(); buzz([15, 40, 15]);
   todo.forEach(([r, c], i) => setTimeout(() => { if (L && !$('game').hidden) fx(r, c, 'hint', 1200); }, i * 70));
-  if (won()) win();
+  if (won()) win(); else cheer(...todo[0]);
 }
 $('waveR').onclick = () => waveBy('r'); $('waveC').onclick = () => waveBy('c'); $('waveNo').onclick = endWave;
 
@@ -694,8 +779,8 @@ function useHint() {
   spend('hint');
   const r = Math.floor(target / m), c = target % m;
   st[r][c] = 1; if (set.auto) autoCross(r, c);
-  update(); fx(r, c, 'hint', 1400); twin(r, c);
-  if (won()) win();
+  update(); fx(r, c, 'hint', 1400); twin(r, c); ring(r, c); sparkle(cell(r, c), { n: 7, edge: 1, v: 75 });
+  if (won()) win(); else cheer(r, c);
 }
 
 // ---------- Fin de partie ----------
@@ -715,9 +800,17 @@ function win() {
   buzz([20, 40, 20]);
   [bd.P, bd.Q].forEach(a => a.forEach((e, i) => e.style.setProperty('--d', (Math.floor(i / L.m) + i % L.m) * 45 + 'ms')));
   bd.classList.add('win');
+  // Trois petits feux d'artifice au-dessus du plateau, et des ronds sous chaque reflet
+  const a = $('app').getBoundingClientRect(), b = bd.getBoundingClientRect(), box = [b.x - a.x, b.y - a.y];
+  [[0.24, 0.2, 180], [0.78, 0.34, 400], [0.46, 0.68, 620]].forEach(([x, y, wait]) => {
+    const wet = L.co ? (y < 0.5) === !!L.flip : (x < 0.5) === !!L.flip;
+    Effets.feu(box[0] + b.width * x, box[1] + b.height * y, { hues: ETIN[wet ? 1 : 0], r: Math.min(64, b.width * 0.17), wait });
+  });
+  st.forEach((row, r) => row.forEach((v, c) => { if (v === 1) ring(r, c, (r + c) * 45 + 80); }));
   const word = tx.praise[PRAISE.findIndex(k => sec / (8 + L.difficulty * 2.5) <= k)];
-  setTimeout(() => { if (!$('game').hidden) sheet(word, `<div class="stars">${range(3).map(i => `<svg class="${i < hearts ? 'on' : ''}" style="animation-delay:${i * 140}ms"><use href="#i-star"/></svg>`).join('')}</div><p>${tx.solved(sec)}</p>${gains.length ? `<div class="gain">${gains.map(k => `<span>${use(AIDS[k].icon)}+1 ${tx.aidName[k]}</span>`).join('')}</div>` : ''}`,
-    [...(!testing || idx < TESTS.length - 1 ? [[testing ? 'Essai suivant' : tx.next, 'big', () => pause(() => startLevel(idx + 1, testing))]] : []), back()]); }, 1000);
+  setTimeout(() => { if (!$('game').hidden) sheet(word, `<div class="stars">${range(3).map(i => `<span>${use('i-star')}${i < hearts ? `<svg class="on" style="animation-delay:${180 + i * 150}ms" aria-hidden="true"><use href="#i-star"/></svg>` : ''}</span>`).join('')}</div><p>${tx.solved(sec)}</p>${gains.length ? `<div class="gain">${gains.map(k => `<span>${use(AIDS[k].icon)}+1 ${tx.aidName[k]}</span>`).join('')}</div>` : ''}`,
+    [...(!testing || idx < TESTS.length - 1 ? [[testing ? 'Essai suivant' : tx.next, 'big', () => pause(() => startLevel(idx + 1, testing))]] : []), back()]);
+    if (!$('sheet').hidden) [...document.querySelectorAll('.stars .on')].forEach((e, i) => sparkle(e.parentNode, { n: 6, v: 120, s: 7, wait: 360 + i * 150 })); }, 1000);
 }
 const back = () => testing ? ['Tous les essais', 'soft', () => show('tests')] : [tx.all, 'soft', () => show('levels')];
 function lose() {
@@ -730,11 +823,11 @@ function lose() {
 
 // ---------- Réglages ----------
 function settings() {
-  const o = k => `<label><input type="checkbox" data-o="${k}" ${set[k] ? 'checked' : ''}>${tx.opt[k]}</label>`;
+  const o = k => `<label><input type="checkbox" role="switch" data-o="${k}" ${set[k] ? 'checked' : ''}><span>${tx.opt[k]}</span></label>`;
   const langs = [['', tx.auto], ...Object.entries(TEXTES).map(([k, t]) => [k, t.nom])];
   sheet(tx.settings, '<div class="setl">' + o('both') + o('auto') + o('vib') + (APP ? '' : o('all') + o('inf') + o('ads')) +
     `<label class="pickl">${tx.langue}<select data-o="lang">${langs.map(([k, n]) => `<option value="${k}" ${(set.lang || '') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`, [[tx.close, 'big', () => {
-    if (!$('game').hidden) { build($('board'), L, set.theme, { both: set.both }); update(); layout(); }
+    if (!$('game').hidden) { build($('board'), L, set.theme, { both: set.both }); update(); layout(); okd = full(); }
     if (!$('levels').hidden) drawLevels();
   }], [tx.legalBtn, 'soft', legal]]);
 }

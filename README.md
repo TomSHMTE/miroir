@@ -48,6 +48,12 @@ La difficulté se mesure en « et si » (`steps`) : le nombre de fois où il fau
 
 Le téléphone fabrique les grilles lui-même, sans connexion. Le numéro du niveau sert de graine : tout le monde a la même grille. Cinq grilles sont préparées d'avance. Si une recette change dans `www/infini.js`, augmenter `VERSION` et relancer `node scripts/check-endless.js`.
 
+## Mise en page et animations
+
+Toutes les mesures (marge d'écran, espaces, arrondis, tailles de texte) sont en haut de `www/style.css`, dans `:root` : on s'en sert partout, on n'en invente pas d'autres. L'épaisseur des boutons et des cases est dessinée à l'intérieur de leur boîte, et `fit()` pose les cases sur des pixels entiers.
+
+L'eau, la vitre et les étincelles sont dessinées par `www/effets.js` (canvas, 30 images par seconde, dessin allégé tout seul si le téléphone peine, arrêt complet hors du jeu et de l'accueil). Le jeu les appelle dans la partie « Les moments » de `www/game.js`. Une ligne ou une colonne réussie est fêtée une seule fois, jamais si son chiffre est caché : cela donnerait sa valeur. Si le téléphone demande moins d'animations, tout reste immobile.
+
 ## Aides et pubs
 
 Stock commun à tous les niveaux (`AIDS` et `bag` dans `www/game.js`) : Astuce (3 au départ), Bouée au niveau 20, Vague au 60, Éclaircie au 210. À chaque déblocage : une démo et une utilisation offerte. Première réussite d'un niveau multiple de 10 : une Astuce ; multiple de 20 : en plus, une autre aide, à tour de rôle.
