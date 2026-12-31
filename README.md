@@ -15,7 +15,7 @@ Puzzle mobile à niveaux : on colorie d'un côté du miroir, le reflet apparaît
 - Identifiant : `io.github.tomshmte.miroir`, définitif après le premier envoi. Le nom affiché, lui, peut changer (`capacitor.config.json`, `strings.xml`).
 - Le jeu ne demande que la vibration, pas internet. À remettre dans `AndroidManifest.xml` le jour des pubs, avec `www/confidentialite.html` et les formulaires de la Play Console.
 - La clé de signature ne va jamais dans ce dépôt.
-- Icône : `store/icone.svg`. Licences : `licences/LISEZMOI.md`.
+- Icône : `store/icone.svg`. Bannières : `store/banniere-fr.png` et `-en.png`. Captures : `store/captures-fr/` et `-en/`, refaites par `store/captures.mjs`. Licences : `licences/LISEZMOI.md`.
 
 ## Langues
 
