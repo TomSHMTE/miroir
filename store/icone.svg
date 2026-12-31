@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <defs>
+    <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b5d9f7"/><stop offset="1" stop-color="#eef7fe"/></linearGradient>
+    <linearGradient id="eau" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f67ab"/><stop offset="1" stop-color="#0d3768"/></linearGradient>
+  </defs>
+  <path fill="url(#ciel)" d="M0 0h108v53H0z"/>
+  <path fill="#f7e6bd" d="M0 53h108v2H0z"/><path fill="#dcbf83" d="M0 55h108v1.500H0z"/>
+  <path fill="url(#eau)" d="M0 56.500h108V108H0z"/>
+  <!-- côté jeu -->
+  <rect x="30" y="29.500" width="22.500" height="21" rx="5.500" fill="#c5411f"/>
+  <rect x="30" y="27.500" width="22.500" height="21" rx="5.500" fill="#fb6d49"/>
+  <path d="M35.500 27.500H45c-1 5-6.500 8-15 7.500v-2c0-3 2.500-5.500 5.500-5.500z" fill="#ffa98f"/>
+  <rect x="55.500" y="29.500" width="22.500" height="21" rx="5.500" fill="#a9c9e4"/>
+  <rect x="55.500" y="27.500" width="22.500" height="21" rx="5.500" fill="#fff"/>
+  <!-- reflet -->
+  <rect x="30" y="60" width="22.500" height="21" rx="5.500" fill="#ff8a68"/>
+  <path d="M33.500 67c2.600-2 5.200-2 7.800 0s5.200 2 7.700 0M33.500 74c2.600-2 5.200-2 7.800 0s5.200 2 7.700 0" fill="none" stroke="#ffd0bf" stroke-width="2" stroke-linecap="round"/>
+  <rect x="55.500" y="60" width="22.500" height="21" rx="5.500" fill="#4c80b5"/>
+</svg>

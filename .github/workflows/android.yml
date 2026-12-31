@@ -1,0 +1,66 @@
+name: Appli Android
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'www/**', 'scripts/build-app.js', 'scripts/test-android.mjs', 'capacitor.config.json', 'package*.json', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android
+  cancel-in-progress: true
+jobs:
+  appli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NUMERO: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npm run app
+      - name: Compiler
+        working-directory: android
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" >/dev/null 2>&1 || true
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug assembleRelease bundleRelease lintRelease
+      - name: Contrôler
+        run: |
+          mkdir -p sortie
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          cp android/app/build/outputs/apk/debug/app-debug.apk sortie/mirodoku-essai.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab sortie/mirodoku-a-signer.aab
+          "$BT/apksigner" sign --ks ~/.android/debug.keystore --ks-pass pass:android --out sortie/mirodoku-release-essai.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$BT/aapt2" dump badging sortie/mirodoku-release-essai.apk | grep -E "^package|sdkVersion|targetSdk|uses-permission|application-label:|debuggable"
+          ls -l sortie
+      - name: Autoriser le téléphone simulé
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          npm i --no-save playwright@1
+      - name: Jouer sur un téléphone simulé
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: node scripts/test-android.mjs
+      # Les fichiers vont sur une branche à part, sans historique.
+      - name: Déposer les fichiers
+        if: always()
+        env:
+          JETON: ${{ github.token }}
+        run: |
+          rm -f sortie/mirodoku-release-essai.apk
+          cp android/app/build/reports/lint-results-release.txt sortie/ 2>/dev/null || true
+          cd sortie && git init -q -b sorties-android && git add -A
+          git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Compilation $NUMERO (${GITHUB_SHA::7})"
+          git push -qf "https://x-access-token:${JETON}@github.com/${GITHUB_REPOSITORY}.git" sorties-android

@@ -1,0 +1,67 @@
+// Essai sur un téléphone Android simulé (lancé par .github/workflows/android.yml).
+// Joue pour de vrai dans l'appli installée, réseau coupé, et prend des captures.
+import { _android } from 'playwright';
+import { execSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+const PKG = 'io.github.tomshmte.miroir', OUT = 'sortie';
+mkdirSync(OUT, { recursive: true });
+const sh = c => execSync('adb ' + c, { maxBuffer: 1e8 }), wait = ms => new Promise(r => setTimeout(r, ms));
+const shot = n => writeFileSync(`${OUT}/${n}.png`, sh('exec-out screencap -p'));
+let bad = 0; const check = (ok, t) => { console.log(ok ? 'OK    ' : 'ECHEC ', t); if (!ok) bad++; };
+
+sh('shell cmd connectivity airplane-mode enable'); sh('shell settings put system font_scale 1.3');
+sh('install -r android/app/build/outputs/apk/debug/app-debug.apk');
+const perms = sh(`shell dumpsys package ${PKG}.essai`).toString().match(/requested permissions:([\s\S]*?)install permissions/)?.[1].trim().split(/\s+/) || [];
+console.log('Permissions demandées :', perms.join(', '));
+check(!perms.some(p => /INTERNET|LOCATION|CONTACTS|STORAGE|AD_ID/.test(p)), 'aucune permission sensible, pas d\'internet');
+const start = p => sh(`shell am start -W -n ${p}/${PKG}.MainActivity`);
+console.log(start(PKG + '.essai').toString().match(/TotalTime: \d+/)?.[0]); await wait(4000);
+
+const [dev] = await _android.devices(), view = await dev.webView({ pkg: PKG + '.essai' }), p = await view.page();
+const errors = []; p.on('pageerror', e => errors.push(e.message));
+console.log('Navigateur intégré :', (await p.evaluate(() => navigator.userAgent)).match(/Chrome\/[\d.]+/)?.[0]);
+const info = await p.evaluate(() => ({ w: innerWidth, h: innerHeight, over: document.documentElement.scrollWidth > innerWidth, plugins: Object.keys(window.Capacitor?.Plugins || {}).join(' '), app: document.documentElement.dataset.app }));
+console.log(JSON.stringify(info));
+check(info.app === '1', 'version publique'); check(!info.over, 'rien ne dépasse, même en grande police'); check(/App/.test(info.plugins), 'bouton retour relié');
+shot('1-accueil');
+const tapAt = async (x, y) => { const r = await p.evaluate(() => devicePixelRatio); sh(`shell input tap ${Math.round(x * r)} ${Math.round(y * r)}`); await wait(140); };
+const mid = s => p.evaluate(s => { const b = document.querySelector(s)?.getBoundingClientRect(); return b && [b.x + b.width / 2, b.y + b.height / 2]; }, s);
+const tap = async s => tapAt(...await mid(s));
+const vis = s => p.evaluate(s => { const e = document.querySelector(s); return !!e && !!e.offsetParent; }, s);
+await tap('#settingsBtn'); await wait(500);
+check(!(await p.textContent('#sheetB')).includes('Débloquer'), 'pas de triche dans les réglages');
+await tap('#sheetA .soft'); await wait(500); shot('2-confidentialite');
+check(await p.evaluate(() => document.querySelector('#sheet .card').getBoundingClientRect().bottom <= innerHeight), 'fenêtre confidentialité dans l\'écran');
+sh('shell input keyevent 4'); await wait(500); sh('shell input keyevent 4'); await wait(500);
+check(await vis('#home') && await p.evaluate(() => document.getElementById('sheet').hidden), 'retour ferme les fenêtres');
+await tap('#playBtn'); await wait(900); shot('3-explication');
+await tap('#sheetA button'); await wait(700);
+const levels = JSON.parse(readFileSync('www/levels.json', 'utf8'));
+for (const n of [1, 2]) {
+  const l = levels[n - 1];
+  for (let k = 0; k < 8 && !(await p.evaluate(() => document.getElementById('sheet').hidden)); k++) { await tap('#sheetA button'); await wait(400); }
+  if (!(await p.getAttribute('#toolF', 'aria-pressed') === 'true')) await tap('#toolF');
+  for (let r = 0; r < l.n; r++) for (let c = 0; c < l.m; c++) if (l.sol[r] >> c & 1) await tap(`#board>.p[data-r="${r}"][data-c="${c}"]`);
+  await wait(1600); check((await p.textContent('#sheet')).includes('résolue'), `niveau ${n} joué au doigt et gagné`);
+  if (n === 1) shot('4-gagne');
+  await tap('#sheetA button'); await wait(900);
+}
+shot('5-niveau3');
+for (let k = 0; k < 4 && !(await p.evaluate(() => document.getElementById('sheet').hidden)); k++) { sh('shell input keyevent 4'); await wait(400); }
+sh('shell input keyevent 4'); await wait(700); check(await vis('#levels'), 'retour : du jeu à la liste'); shot('6-niveaux');
+sh('shell input keyevent 4'); await wait(500); check(await vis('#home'), 'retour : de la liste à l\'accueil');
+sh('shell input keyevent 4'); await wait(1500);
+check(!sh('shell dumpsys activity activities').toString().match(/ResumedActivity.*miroir/), 'retour : quitte le jeu');
+check(!errors.length, 'aucune erreur ' + errors.join(' | '));
+
+// Fermeture complète puis réouverture : la progression est gardée.
+sh(`shell am force-stop ${PKG}.essai`); start(PKG + '.essai'); await wait(4000);
+const p2 = await (await dev.webView({ pkg: PKG + '.essai' })).page();
+check((await p2.textContent('#playBtn')).includes('3'), 'progression gardée après fermeture : ' + await p2.textContent('#playBtn'));
+
+// La version optimisée, celle du Play Store, démarre aussi.
+sh('logcat -c'); sh('install -r sortie/mirodoku-release-essai.apk'); start(PKG); await wait(5000); shot('7-version-store');
+const log = sh('logcat -d -s AndroidRuntime:E').toString(); check(!/FATAL/.test(log), 'version du Play Store : pas de plantage ' + log.slice(0, 400));
+check(/ResumedActivity.*miroir/.test(sh('shell dumpsys activity activities').toString()), 'version du Play Store : à l\'écran');
+console.log(bad ? `${bad} échec(s)` : 'TOUT EST BON');
+process.exit(bad ? 1 : 0);

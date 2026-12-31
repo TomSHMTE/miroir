@@ -30,7 +30,10 @@ const SET = 'mirodoku-reglages';
 const V = 3;
 let set = { theme: 'lac', seen: {}, auto: false, vib: true, all: false, both: false, ...store.get(SET) };
 if (set.v !== V) set = { ...set, v: V, theme: 'lac', seen: {} }; // retour au style de base
-const query = new URLSearchParams(location.search);
+// Dans l'appli publiée, pas d'écrans de test ni de niveaux débloqués (voir scripts/build-app.js).
+const APP = !!document.documentElement.dataset.app, native = window.Capacitor?.Plugins;
+if (APP) set.all = false;
+const query = new URLSearchParams(APP ? '' : location.search);
 if (THEMES[query.get('style')]) set.theme = query.get('style');
 if (!THEMES[set.theme]) set.theme = 'lac';
 const keep = () => store.set(SET, set);
@@ -243,12 +246,22 @@ function swatch(kind) {
 // ---------- Écrans ----------
 const screens = ['home', 'style', 'tests', 'levels', 'game'];
 function show(id) {
+  if (id !== 'game') bars(false);
   for (const s of screens) $(s).hidden = s !== id;
   if (id === 'levels') drawLevels();
   if (id === 'style') drawStyle();
   if (id === 'tests') drawTests();
   if (id === 'home') homeLabel();
 }
+// Barre d'état du téléphone : icônes claires quand le haut de l'écran est foncé.
+function bars(dark) { native?.SystemBars?.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(() => {}); }
+// Bouton retour d'Android : ferme la fenêtre, puis remonte d'un écran, puis quitte.
+function goBack() {
+  if (!$('sheet').hidden) { ($('sheetA').querySelector('[data-esc]') || $('sheetA').lastElementChild)?.click(); return; }
+  const on = screens.find(s => !$(s).hidden);
+  if (on === 'home') native?.App?.exitApp(); else $(on).querySelector('[data-back]').click();
+}
+native?.App?.addListener('backButton', goBack);
 document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => show(b.dataset.back === 'list' ? (testing ? 'tests' : 'levels') : b.dataset.back)));
 
 function applyTheme() {
@@ -341,6 +354,7 @@ function sheet(title, body, buttons, art) {
   for (const [label, cls, fn] of buttons) {
     const b = document.createElement('button');
     b.className = cls; b.textContent = label;
+    if (['Reprendre', 'Fermer', 'Retour', 'Compris'].includes(label)) b.dataset.esc = 1;
     b.onclick = () => { $('sheet').hidden = true; fn && fn(); };
     $('sheetA').append(b);
   }
@@ -396,6 +410,7 @@ async function startLevel(i, test = false) {
   $('game').className = 'screen ' + (co ? 'co' : 'de');
   $('scene').className = `sc t-${set.theme} ${co ? 'co' : 'de'}`;
   $('game').style.setProperty('--top', `var(--on${L.flip ? 'pool' : 'land'})`);
+  bars(L.flip && L.co);
   $('game').style.setProperty('--bot', `var(--on${L.flip ? 'land' : 'pool'})`);
   build($('board'), L, set.theme, { both: set.both });
   $('toolArt').innerHTML = swatch('on');
@@ -599,10 +614,16 @@ function lose() {
 function settings() {
   const o = (k, t) => `<label><input type="checkbox" data-o="${k}" ${set[k] ? 'checked' : ''}>${t}</label>`;
   sheet('Réglages', '<div class="setl">' + o('both', 'Montrer aussi les chiffres du côté où je joue') + o('auto', 'Croix automatiques quand une ligne est finie') +
-    o('vib', 'Vibrations') + o('all', 'Débloquer tous les niveaux (pour tester)') + '</div>', [['Fermer', 'big', () => {
+    o('vib', 'Vibrations') + (APP ? '' : o('all', 'Débloquer tous les niveaux (pour tester)')) + '</div>', [['Fermer', 'big', () => {
     if (!$('game').hidden) { build($('board'), L, set.theme, { both: set.both }); update(); layout(); }
     if (!$('levels').hidden) drawLevels();
-  }]]);
+  }], ['Confidentialité et licences', 'soft', legal]]);
+}
+function legal() {
+  sheet('Confidentialité', '<div class="txt"><p><b>Mirodoku ne collecte aucune donnée.</b> Pas de compte, pas de publicité, pas de suivi. Le jeu fonctionne sans connexion.</p>' +
+    '<p>Ta progression et tes réglages restent sur ton téléphone. Si la sauvegarde Android est activée, Google peut en garder une copie dans ton propre compte. Désinstaller le jeu efface tout du téléphone.</p>' +
+    '<p>Une question ? Écris à l\'adresse indiquée sur la page du jeu dans le Play Store.</p>' +
+    '<p><b>Licences.</b> Polices Fredoka (© The Fredoka Project Authors) et Atkinson Hyperlegible (© Braille Institute of America), sous licence SIL Open Font 1.1. Capacitor (© Drifty Co.), sous licence MIT.</p></div>', [['Retour', 'big', settings]]);
 }
 $('sheetB').addEventListener('change', e => { const k = e.target.dataset.o; if (k) { set[k] = e.target.checked; keep(); } });
 

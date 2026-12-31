@@ -1,0 +1,13 @@
+{
+  "appId": "io.github.tomshmte.miroir",
+  "appName": "Mirodoku",
+  "webDir": "dist",
+  "backgroundColor": "#c3e0f8",
+  "loggingBehavior": "debug",
+  "android": {
+    "minWebViewVersion": 111
+  },
+  "server": {
+    "errorPath": "maj.html"
+  }
+}

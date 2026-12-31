@@ -218,6 +218,8 @@ h2,h3,.big,.soft,.ttl,.k,.c b,.dock,.logo{font-family:Fredoka,"Segoe UI",system-
 .sam .bd{inset:3px;display:block;--rad:9px;--fl:24px;--fc:27px}
 .sam.dry{background:var(--land)}.sam.wet{background:var(--pool)}
 .setl{display:grid;text-align:left}
+.txt{text-align:left;font-size:17px;line-height:1.450}
+.txt p{margin:0 0 12px}
 .setl label{display:flex;gap:14px;align-items:center;min-height:62px;font-size:18px;line-height:1.250;border-top:1px solid var(--edge)}
 .setl label:first-child{border-top:0}
 .setl input{width:30px;height:30px;flex:none;accent-color:var(--accent)}
