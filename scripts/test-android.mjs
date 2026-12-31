@@ -63,16 +63,18 @@ check(!sh('shell dumpsys activity activities').toString().match(/ResumedActivity
 check(!errors.length, 'aucune erreur ' + errors.join(' | '));
 
 // Fermeture complète puis réouverture : la progression est gardée.
-sh(`shell am force-stop ${PKG}.essai`); start(PKG + '.essai'); await wait(4000);
-const p2 = await (await dev.webView({ pkg: PKG + '.essai' })).page();
+await dev.close(); sh(`shell am force-stop ${PKG}.essai`); start(PKG + '.essai'); await wait(4000);
+// Nouvelle connexion à chaque relance : l'ancienne meurt avec l'appli.
+const relier = async () => { const [d] = await _android.devices(); return [d, await (await d.webView({ pkg: PKG + '.essai' })).page()]; };
+const [d2, p2] = await relier();
 const libelle = await p2.textContent('#playBtn');
 check(libelle.includes('3'), 'progression gardée après fermeture : ' + libelle);
 
 // Langue choisie dans Android pour cette appli : le jeu suit.
-sh(`shell cmd locale set-app-locales ${PKG}.essai --user 0 --locales fr-FR`); sh(`shell am force-stop ${PKG}.essai`); start(PKG + '.essai'); await wait(4000);
-const p3 = await (await dev.webView({ pkg: PKG + '.essai' })).page();
+await d2.close(); sh(`shell cmd locale set-app-locales ${PKG}.essai --user 0 --locales fr-FR`); sh(`shell am force-stop ${PKG}.essai`); start(PKG + '.essai'); await wait(4000);
+const [d3, p3] = await relier();
 const fr = await p3.evaluate(() => [navigator.language, document.documentElement.lang, document.getElementById('playBtn').textContent].join(' '));
-check(/fr Jouer le niveau 3$/.test(fr), 'téléphone en français : jeu en français, progression gardée (' + fr + ')'); shot('8-francais');
+check(/fr Jouer le niveau 3$/.test(fr), 'téléphone en français : jeu en français, progression gardée (' + fr + ')'); shot('8-francais'); await d3.close();
 
 // La version optimisée, celle du Play Store, démarre aussi.
 sh('logcat -c'); sh('install -r sortie/mirodoku-release-essai.apk'); start(PKG); await wait(5000); shot('7-version-store');
