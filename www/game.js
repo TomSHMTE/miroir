@@ -111,7 +111,7 @@ function pos(l, kind, r, c) {
   return [1, refCol];
 }
 
-// Le courant décale le reflet de certaines rangées d'une case (voir src/puzzle.js).
+// Le courant décale le reflet de certaines rangées d'une case (voir www/puzzle.js).
 const mod = (a, n) => ((a % n) + n) % n;
 const playOf = (l, r, c) => !l.shift ? [r, c] : l.co ? [r, mod(c - l.shift[r], l.m)] : [mod(r - l.shift[c], l.n), c];
 const reflOf = (l, r, c) => !l.shift ? [r, c] : l.co ? [r, mod(c + l.shift[r], l.m)] : [mod(r + l.shift[c], l.n), c];
@@ -131,7 +131,7 @@ function build(bd, l, theme, { mini = false, both = false } = {}) {
   l.shift?.forEach((d, i) => {
     if (!d) return;
     const [a, b] = pos(l, 'q', co ? i : l.flip ? 0 : 0, co ? 0 : i);
-    h += `<div class="flow ${d > 0 ? 'fwd' : 'bwd'}" style="grid-area:${co ? `${a}/1/auto/-1` : `2/${b}/span ${n}`}" aria-hidden="true"></div>`;
+    h += `<div class="flow ${d > 0 ? 'fwd' : 'bwd'}" style="grid-area:${co ? `${a}/1/auto/span ${m}` : `2/${b}/span ${n}`}" aria-hidden="true"></div>`;
   });
   for (let c = 0; c < m; c++) {
     h += clue(l.cols[c], co ? 'onbank' : '', 'col', 0, c);
@@ -185,8 +185,9 @@ function paint(bd, l, st) {
 
 // Calcule les plus grandes cases possibles dans W x H, puis place le plateau et
 // le décor. Les cases peuvent s'étirer un peu pour occuper toute la place.
-function fit(bd, sc, l, box, { K = 34, M = 42, gap = 5, max = 104, ratio = 1.4 } = {}) {
+function fit(bd, sc, l, box, { K = 36, B = 10, M = B + 34, gap = 5, max = 104, ratio = 1.4 } = {}) {
   const { n, m, flip, co } = l;
+  // B : le trait du miroir. M : ce trait, plus les chiffres posés juste derrière, côté reflet.
   if (l.rowK || l.colK) { K += 6; M += 8; } // place pour la marque sous le chiffre
   let w, h;
   if (co) { w = (box.w - K - gap * m) / m; h = (box.h - M - gap * 2 * n) / (2 * n); }
@@ -203,15 +204,14 @@ function fit(bd, sc, l, box, { K = 34, M = 42, gap = 5, max = 104, ratio = 1.4 }
   bd.style.left = x0 - (box.ox || 0) + 'px'; bd.style.top = y0 - (box.oy || 0) + 'px';
   bd.style.width = bw + 'px'; bd.style.height = bh + 'px';
   bd.style.setProperty('--fl', Math.min(32, w * 0.76, h * 0.7).toFixed(1) + 'px');
-  // Chiffres : ceux de la ligne du miroir, puis ceux du côté du reflet.
-  bd.style.setProperty('--fb', Math.min(29, M * 0.72, (co ? w : h) * 0.8).toFixed(1) + 'px');
-  bd.style.setProperty('--fc', Math.min(29, K * 0.84, (co ? h : w) * 0.72).toFixed(1) + 'px');
-  // Décor : la ligne du miroir traverse tout l'écran.
-  const cut = (co ? y0 : x0) + count * (a + gap), [land, pool, bank] = sc.children;
+  bd.style.setProperty('--B', B + 'px');
+  bd.style.setProperty('--fc', Math.min(30, (M - B) * 0.92, K * 0.86, w * 0.74, h * 0.74).toFixed(1) + 'px');
+  // Décor : le trait du miroir traverse tout l'écran, du côté où on joue.
+  const cut = (co ? y0 : x0) + count * (a + gap) + (flip ? M - B : 0), [land, pool, bank] = sc.children;
   const first = flip ? pool : land, second = flip ? land : pool;
   const put = (e, s) => { e.style.inset = ''; Object.assign(e.style, { left: 0, right: 0, top: 0, bottom: 0, width: '', height: '' }, s); };
-  if (co) { put(first, { bottom: 'auto', height: cut + 'px' }); put(second, { top: cut + M + 'px' }); put(bank, { top: cut + 'px', bottom: 'auto', height: M + 'px' }); }
-  else { put(first, { right: 'auto', width: cut + 'px' }); put(second, { left: cut + M + 'px' }); put(bank, { left: cut + 'px', right: 'auto', width: M + 'px' }); }
+  if (co) { put(first, { bottom: 'auto', height: cut + 'px' }); put(second, { top: cut + B + 'px' }); put(bank, { top: cut + 'px', bottom: 'auto', height: B + 'px' }); }
+  else { put(first, { right: 'auto', width: cut + 'px' }); put(second, { left: cut + B + 'px' }); put(bank, { left: cut + 'px', right: 'auto', width: B + 'px' }); }
   return { w, h };
 }
 
@@ -224,7 +224,7 @@ function mini(el, theme, l = SAMPLE) {
   build(bd, l, theme, { mini: true });
   paint(bd, l, l.st);
   const W = el.clientWidth || 170, H = el.clientHeight || 176;
-  fit(bd, sc, l, { x: 8, y: 7, w: W - 16, h: H - 14 }, { K: 19, M: 23, gap: 3, max: 46 });
+  fit(bd, sc, l, { x: 8, y: 7, w: W - 16, h: H - 14 }, { K: 22, B: 5, M: 27, gap: 3, max: 46 });
 }
 // Une case seule, pour les règles et la barre d'outils.
 function swatch(kind) {
@@ -355,7 +355,7 @@ const where = (l, flip = l.flip) => l.co ? (flip ? ['en bas', 'en haut'] : ['en 
 const INTRO = {
   jeu: () => ['Comment jouer', `<p>Joue <b>${where(L)[0]}</b>. Chaque case se reflète <b>${where(L)[1]}</b>.</p><p>Chaque <b>chiffre</b> dit combien de cases sont à ${T().many} dans sa ligne ou sa colonne.</p>`, { ...blank(), demo: [1, 0] }],
   no: () => ['Pas de reflet ici', `<p>Le reflet ne doit jamais tomber sur <b>${T().noName[L.co ? 0 : 1]}</b>.</p>`, { ...blank(), blocked: [2, 0, 4] }],
-  vert: () => ['Le miroir se redresse', '<p>Joue <b>à gauche</b>. Le reflet apparaît <b>à droite</b>, comme dans une vitre.</p><p>Sur le miroir, les chiffres des <b>lignes</b>. En haut, ceux des <b>colonnes</b>.</p>', { ...blank(), demo: [1, 0] }],
+  vert: () => ['Le miroir se redresse', '<p>Joue <b>à gauche</b>. Le reflet apparaît <b>à droite</b>, comme dans une vitre.</p><p>Le long du miroir, les chiffres des <b>lignes</b>. En haut, ceux des <b>colonnes</b>.</p>', { ...blank(), demo: [1, 0] }],
   flip: () => ['Le monde à l\'envers', `<p>Cette fois, joue <b>${where(L, 1)[0]}</b>. Le reflet est <b>${where(L, 1)[1]}</b>.</p>`, { ...blank(), flip: 1 }],
   lamp: () => ['Les lanternes', '<p>Une lanterne compte les <b>reflets qui la touchent</b>, tout autour d\'elle, même en diagonale.</p>', { ...blank(), blocked: [2, 0, 0], numbers: [{ r: 0, c: 1, k: 3 }] }],
   star: () => ['Les étoiles', '<p>Un <b>reflet</b> doit couvrir chaque étoile.</p>', { ...blank(), stars: [0, 4, 0] }],
@@ -414,7 +414,7 @@ function layout() {
   const s = $('stage'), side = 9, tight = s.clientWidth < 380 || s.clientHeight < 520 || L.big;
   const size = fit($('board'), $('scene'), L,
     { x: side, y: s.offsetTop + 3, w: s.clientWidth - 2 * side, h: s.clientHeight - 6, oy: s.offsetTop },
-    tight ? { K: 29, M: 36, gap: L.big ? 3 : 4 } : {}); // on rogne sur les marges, pas sur les cases
+    tight ? { K: 31, B: 8, M: L.big ? 36 : 39, gap: L.big ? 3 : 4 } : {}); // on rogne sur les marges, pas sur les cases
   small = Math.min(size.w, size.h) < 44; // petites cases : on vise, puis on lève le doigt
   s.dataset.size = JSON.stringify(size);
 }
@@ -531,8 +531,7 @@ $('rulesBtn').onclick = () => {
   const side = L.co ? 0 : 1, f = features(L), row = (cls, k, t) => `<div><span class="sam ${cls}">${swatch(k)}</span><span>${t}</span></div>`;
   sheet('Les règles', '<div class="rlist">' +
     row('dry', 'on', `Joue ${where(L)[0]}, le reflet apparaît ${where(L)[1]}.`) +
-    row('bar', '3', `Sur le miroir : nombre de cases à ${T().many} dans ${L.co ? 'la colonne' : 'la ligne'}.`) +
-    row('wet', '3', `Au bord : nombre de cases à ${T().many} dans ${L.co ? 'la ligne' : 'la colonne'}.`) +
+    row('wet', '3', `Nombre de cases à ${T().many} dans la ligne ou la colonne. Il pâlit quand le compte est bon.`) +
     row('dry', 'x', 'Une croix marque une case vide. Elle ne coûte rien.') +
     (f.includes('no') ? row('wet', 'no', `Pas de reflet sur ${T().noName[side]}.`) : '') +
     (f.includes('lamp') ? row('wet', 'lamp', 'Nombre de reflets tout autour de la lanterne, même en diagonale.') : '') +

@@ -6,11 +6,10 @@
 
 /* ===== Fenêtres du soir : on allume les fenêtres, elles se reflètent dans le canal ===== */
 .t-canal{
-  --tab:#0b1233;--tabI:#fff;--btab:#2a1f52;
   --page:#f1edfa;--card:#fff;--ink:#241c4a;--soft:#655c8c;--edge:#d9d1ee;
   --accent:#ffc247;--accent2:#d6901b;--accentInk:#2a1f52;--gold:#eba51d;--btn:#fff;--btnInk:#3a2d70;
   --land1:#43357a;--land:linear-gradient(#2f2563,#55428f);--pool:linear-gradient(#1b2c66,#0f1840);--wave:rgba(150,180,255,.2);
-  --bank:linear-gradient(var(--bd),#e4daf6 0 62%,#b5a6d6 62%);--bankInk:#2a1f52;--onland:#fff;--onpool:#fff;--clue:#fff;--okB:#ffc247;--okI:#2a1f52;
+  --bank:linear-gradient(var(--bd),#e4daf6 0 62%,#b5a6d6 62%);--onland:#fff;--onpool:#fff;--clue:#fff;
   --heart:#ff6f7d;--heartOff:rgba(255,255,255,.25);--badB:#ffd9dc;--badI:#c81e38;--mark:rgba(200,215,255,.55);--twin:#fff;--star:#ffe9a8;
   --ref:#ffbf45;--ref2:#fff0b9;--lb:#fff6e2;--lc:#e8604a;--ck:#0b1233;--cl:#8fa6ee}
 .t-canal>.c{--rad:9px}
@@ -23,14 +22,13 @@
 
 /* ===== Lac au matin : pierres corail posées sur la neige, reflet dans le lac ===== */
 .t-lac{
-  --tab:#0d3a6b;--tabI:#fff;
   --page:#eaf4fd;--card:#fff;--ink:#14304f;--soft:#4f6b88;--edge:#cfe0ef;
   --accent:#ff6f4b;--accent2:#d24a29;--accentInk:#fff;--gold:#f0a516;--btn:#fff;--btnInk:#1c466f;
-  --land1:#d8ebfb;--land:linear-gradient(#c3e0f8,#eef7fe);--pool:linear-gradient(#2c86d3,#14569f);--wave:rgba(255,255,255,.24);
-  --bank:linear-gradient(var(--bd),#f7e6bd 0 66%,#dcbf83 66%);--bankInk:#573f14;--onland:#143a63;--onpool:#fff;--clue:#fff;--okB:#ffd23d;--okI:#4a3600;
+  --land1:#d8ebfb;--land:linear-gradient(#c3e0f8,#eef7fe);--pool:linear-gradient(#1b5c9a,#0f4078);--wave:rgba(255,255,255,.17);
+  --bank:linear-gradient(var(--bd),#f7e6bd 0 66%,#dcbf83 66%);--onland:#143a63;--onpool:#fff;--clue:#fff;--clueOk:#76a7d3;--clueHid:#b5d3ee;
   --heart:#ee4058;--heartOff:rgba(20,58,99,.22);--badB:#ffe0e3;--badI:#cf2039;--mark:rgba(255,255,255,.65);--twin:#fff;--star:#ffe680;
   --cur:rgba(170,225,255,.42);--curA:#fff;
-  --ref:#ff8a68;--ref2:#ffd0bf;--lb:#fff3c4;--lc:#e0902a;--ck:#0e3f78;--cl:#a9d2f7}
+  --ref:#ff8a68;--ref2:#ffd0bf;--lb:#fff3c4;--lc:#e0902a;--ck:#07284f;--cl:#a9d2f7}
 .t-lac>.c{--rad:14px}
 .t-lac>.p{background:#fff;box-shadow:0 4px 0 #b4cfe6;color:#7391ad}
 .t-lac>.p.xx{background:#e1ecf6;box-shadow:0 4px 0 #b9cfe2}
@@ -39,11 +37,10 @@
 
 /* ===== Jardin d'eau : des camélias au bord de l'étang ===== */
 .t-etang{
-  --tab:#083f45;--tabI:#fff;--btab:#3d2307;
   --page:#eef6e8;--card:#fff;--ink:#173d2c;--soft:#50705c;--edge:#cfe1c6;
   --accent:#e7447f;--accent2:#b0255a;--accentInk:#fff;--gold:#eaa51c;--btn:#fff;--btnInk:#1d5a3f;
   --land1:#cfe6bd;--land:linear-gradient(#dcefcb,#b9d9a1);--pool:linear-gradient(#17858a,#0b5560);--wave:rgba(200,255,240,.22);
-  --bank:repeating-linear-gradient(calc(var(--bd) - 90deg),rgba(90,50,15,.35) 0 2px,transparent 2px 46px),linear-gradient(var(--bd),#d8a96c 0 70%,#a87439 70%);--bankInk:#3d2307;--onland:#174b31;--onpool:#fff;--clue:#fff;--okB:#ffd45c;--okI:#40300a;
+  --bank:repeating-linear-gradient(calc(var(--bd) - 90deg),rgba(90,50,15,.35) 0 2px,transparent 2px 46px),linear-gradient(var(--bd),#d8a96c 0 70%,#a87439 70%);--onland:#174b31;--onpool:#fff;--clue:#fff;
   --heart:#e7336a;--heartOff:rgba(23,75,49,.22);--badB:#ffe0e6;--badI:#bd1f45;--mark:rgba(230,255,245,.6);--twin:#fff;--star:#ffe680;
   --f1:#ec4d88;--f2:#f985ae;--f3:#ffd45c;--lb:#fff6d6;--lc:#d78a25;--ck:#0a434c;--cl:#9fe0d6}
 .t-etang>.c{--rad:16px}
@@ -56,11 +53,10 @@
 
 /* ===== Bois et jade : un plateau en chêne, le reflet dans la laque ===== */
 .t-bois{
-  --tab:#8a5426;--tabI:#fff;--btab:#3f2605;--btabI:#fff;
   --page:#f3e7d3;--card:#fffaf0;--ink:#3b2410;--soft:#7a5a3a;--edge:#e0cba9;
   --accent:#1e8c67;--accent2:#0f5f44;--accentInk:#fff;--gold:#c98a1b;--btn:#fff6e4;--btnInk:#5a3716;
   --land1:#dba765;--land:repeating-linear-gradient(91deg,rgba(110,60,15,.1) 0 2px,transparent 2px 9px,rgba(110,60,15,.06) 9px 10px,transparent 10px 23px),linear-gradient(#e6b676,#d49b55);--pool:linear-gradient(#4a2614,#26110a);--wave:rgba(255,205,150,.13);
-  --bank:linear-gradient(var(--bd),#fbe9b0,#d9a640 52%,#b67f22 54%,#e7c069);--bankInk:#3f2605;--onland:#42240a;--onpool:#fff1d8;--clue:#ffedcc;--okB:#e9b949;--okI:#3a2204;
+  --bank:linear-gradient(var(--bd),#fbe9b0,#d9a640 52%,#b67f22 54%,#e7c069);--onland:#42240a;--onpool:#fff1d8;--clue:#ffedcc;
   --heart:#c3322b;--heartOff:rgba(66,36,10,.25);--badB:#ffdcd2;--badI:#ad1f16;--mark:rgba(255,225,180,.5);--twin:#ffe6b0;--star:#f3c95f;
   --lb:#fff4dc;--lc:#c98f2f}
 .t-bois>.c{--rad:11px}
@@ -72,11 +68,10 @@
 
 /* ===== Encre pliée : on peint une moitié de la feuille, on plie, l'autre s'imprime ===== */
 .t-encre{
-  --tab:#1b2340;--tabI:#fff;--ring:#2746c7;--htab:#7d87a3;--hbtab:#7d87a3;
   --page:#eef1f7;--card:#fff;--ink:#1b2340;--soft:#59627f;--edge:#d3d9e6;
   --accent:#2746c7;--accent2:#152c8c;--accentInk:#fff;--gold:#eda51b;--btn:#fff;--btnInk:#24357e;
   --land1:#fff;--land:#fff;--pool:linear-gradient(#dfe5f0,#eaeef6 30%);--wave:rgba(80,100,150,.0);
-  --bank:linear-gradient(var(--bd),#fff,#cfd7e6 46%,#b9c3d6 50%,#dfe5f0);--bankInk:#1b2340;--onland:#1b2340;--onpool:#1b2340;--clue:#1b2340;--okB:#d9441f;--okI:#fff;
+  --bank:linear-gradient(var(--bd),#fff,#cfd7e6 46%,#b9c3d6 50%,#dfe5f0);--onland:#1b2340;--onpool:#1b2340;--clue:#1b2340;
   --heart:#ef5a3c;--heartOff:rgba(27,35,64,.18);--badB:#ffe3dc;--badI:#c8351a;--mark:#97a3bd;--twin:#2746c7;--star:#ef5a3c;--sf:none;--ss:currentColor;
   --b1:#2746c7;--b2:#7d95f3;--lb:#fff;--lc:#ef5a3c}
 .t-encre>.c{--rad:7px}
@@ -88,11 +83,10 @@
 
 /* ===== Arc-en-ciel : chaque ligne et son reflet ont la même couleur ===== */
 .t-couleurs{
-  --tab:#5b5266;--tabI:#fff;--btab:#fff;--btabI:#2b2439;--ring:#7d5bd0;--hbtab:#a79fb5;
   --page:#f8f4f0;--card:#fff;--ink:#37303d;--soft:#6e6577;--edge:#e4dcd5;
   --accent:#7d5bd0;--accent2:#5839a4;--accentInk:#fff;--gold:#f3a712;--btn:#fff;--btnInk:#4d3d78;
   --land1:#fbf7f3;--land:#fbf7f3;--pool:#e6ddd5;--wave:rgba(255,255,255,.55);
-  --bank:#3f3650;--bankInk:#fff;--onland:#37303d;--onpool:#37303d;--clue:#37303d;--okB:#3f3650;--okI:#fff;
+  --bank:#3f3650;--onland:#37303d;--onpool:#37303d;--clue:#37303d;
   --heart:#ee4f5e;--heartOff:rgba(55,48,61,.18);--badB:#fff;--badI:#d0213a;--mark:rgba(55,48,61,.4);--twin:#3f3650;--star:#fff;--ss:#3f3650;
   --lb:#fff;--lc:#3f3650;--nb:#8d8494;--nl:#fff;
   --h0:#ec5f4c;--h1:#f0a00c;--h2:#3fa567;--h3:#2a8fce;--h4:#7d5bd0;--h5:#d9559a;--h6:#17a39b;--h7:#b0702f;--h8:#5a6b86}
@@ -105,16 +99,13 @@
 .t-couleurs>.q>i{background:var(--h)}
 .t-couleurs>.q>i::after{content:"";position:absolute;inset:0;margin:auto;height:min(46%,24px);max-width:64%;aspect-ratio:1;border-radius:50%;border:4px solid #fff}
 .mini>.t-couleurs>.q>i::after{border-width:2px}
-.t-couleurs>.k.row:not(.onbank):not(.ok){--tb:color-mix(in srgb,var(--h) 62%,#000)}
-.t-couleurs>.k.onbank.ok{--tb:#ffd84d;--ti:#2b2439}
 
 /* ===== Contraste fort : pour bien voir, même en plein soleil ===== */
 .t-contraste{
-  --tab:#fff;--tabI:#000;--btab:#000;--btabI:#fff;--ring:#38b6ff;--htab:#bbb;--hbtab:#666;
   --page:#000;--card:#000;--ink:#fff;--soft:#e2e2e2;--edge:#fff;
   --accent:#ffe600;--accent2:#b8a600;--accentInk:#000;--gold:#ffe600;--btn:#fff;--btnInk:#000;--focus:#38b6ff;
   --land1:#000;--land:#000;--pool:#2b2b2b;--wave:rgba(255,255,255,.0);
-  --bank:#fff;--bankInk:#000;--onland:#fff;--onpool:#fff;--clue:#fff;--okB:#ffe600;--okI:#000;
+  --bank:#fff;--onland:#fff;--onpool:#fff;--clue:#fff;
   --heart:#ff5c6c;--heartOff:#555;--badB:#fff;--badI:#d1002a;--mark:#fff;--twin:#38b6ff;--star:#fff;
   --lb:#fff;--lc:#fff;--nb:#8f8f8f;--nl:#000;--veil:rgba(70,70,70,.82)}
 .t-contraste>.c{--rad:8px}

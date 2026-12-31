@@ -15,7 +15,7 @@ Puzzle mobile à niveaux : on colorie d'un côté du miroir, le reflet apparaît
 
 ## Affichage
 
-Le style neutre `lac` est la référence : on règle d'abord la lisibilité là. Chaque pack pourra avoir ses propres chiffres (variables `--tab`, `--btab`, `--okB`).
+Le style neutre `lac` est la référence : on règle d'abord la lisibilité là. Les chiffres de présence sont nus, uniquement dans le reflet : le long du miroir et sur le bord. Ils pâlissent quand le compte est bon. Chaque pack pourra avoir les siens (variables `--clue`, `--clueOk`, `--clueHid`).
 
 Le reflet a la même taille que le jeu. Le miroir est couché ou debout selon le niveau (`co`). Sur un téléphone de 411 × 740, une case normale fait au moins 48 px. Les grands miroirs (`big`) descendent à 33 px de large : sous 44 px, le crayon passe en visée (la case se colorie quand on lève le doigt).
 
