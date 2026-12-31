@@ -9,17 +9,16 @@ const use = (id, cls = '') => `<svg class="${cls}" aria-hidden="true"><use href=
 
 // ---------- Ambiances : « lac » est le style de base, les autres serviront de packs ----------
 // on / ref : dessin de la case et de son reflet (sinon, fait en CSS).
-// no : ce qui empêche le reflet [miroir couché, miroir debout].
+// no : ce qui empêche le reflet [miroir couché, miroir debout]. Noms et verbes : www/textes.js.
 const EAU = ['a-wob', 'a-sharp'];
-const ECLAT = 'un éclat de verre';
 const THEMES = {
-  canal: { name: 'Fenêtres du soir', txt: 'Allume les fenêtres, elles brillent dans le canal.', bar: '#2f2563', ref: EAU, no: ['a-boat', 'a-crack'], noName: ['une barque', ECLAT], lamp: 'a-lamp', verb: 'Allumer', it: 'l\'allumer', many: 'allumer' },
-  lac: { name: 'Lac au matin', txt: 'Lumineux et doux, au bord de l\'eau.', bar: '#c3e0f8', ref: EAU, no: ['a-rock', 'a-crack'], noName: ['un rocher', ECLAT], lamp: 'a-lamp', verb: 'Colorier', it: 'la colorier', many: 'colorier' },
-  etang: { name: 'Jardin d\'eau', txt: 'Fais fleurir le bord de l\'étang.', bar: '#dcefcb', on: ['a-flower'], ref: ['a-flower', 'a-flower'], no: ['a-pad', 'a-crack'], noName: ['un nénuphar', ECLAT], lamp: 'a-lamp', verb: 'Fleurir', it: 'la fleurir', many: 'fleurir' },
-  bois: { name: 'Bois et jade', txt: 'Comme un vrai plateau de jeu en bois.', bar: '#e6b676', no: ['a-plate', 'a-plate'], noName: ['une plaque de laiton', 'une plaque de laiton'], lamp: 'a-disc', verb: 'Remplir', it: 'la remplir', many: 'remplir' },
-  encre: { name: 'Encre pliée', txt: 'Peins une moitié, plie : l\'autre s\'imprime.', bar: '#ffffff', on: ['a-blob0', 'a-blob1', 'a-blob2'], ref: 'on', no: ['a-tape', 'a-tape'], noName: ['un ruban adhésif', 'un ruban adhésif'], lamp: 'a-disc', verb: 'Peindre', it: 'la peindre', many: 'peindre' },
-  couleurs: { name: 'Arc-en-ciel', txt: 'Même couleur des deux côtés : on s\'y retrouve tout de suite.', bar: '#fbf7f3', no: ['a-no', 'a-no'], noName: ['une case barrée', 'une case barrée'], lamp: 'a-disc', verb: 'Colorier', it: 'la colorier', many: 'colorier' },
-  contraste: { name: 'Contraste fort', txt: 'Noir, blanc et jaune, pour bien voir.', bar: '#000000', no: ['a-no', 'a-no'], noName: ['une case barrée', 'une case barrée'], lamp: 'a-disc', verb: 'Colorier', it: 'la colorier', many: 'colorier' },
+  canal: { bar: '#2f2563', ref: EAU, no: ['a-boat', 'a-crack'], lamp: 'a-lamp' },
+  lac: { bar: '#c3e0f8', ref: EAU, no: ['a-rock', 'a-crack'], lamp: 'a-lamp' },
+  etang: { bar: '#dcefcb', on: ['a-flower'], ref: ['a-flower', 'a-flower'], no: ['a-pad', 'a-crack'], lamp: 'a-lamp' },
+  bois: { bar: '#e6b676', no: ['a-plate', 'a-plate'], lamp: 'a-disc' },
+  encre: { bar: '#ffffff', on: ['a-blob0', 'a-blob1', 'a-blob2'], ref: 'on', no: ['a-tape', 'a-tape'], lamp: 'a-disc' },
+  couleurs: { bar: '#fbf7f3', no: ['a-no', 'a-no'], lamp: 'a-disc' },
+  contraste: { bar: '#000000', no: ['a-no', 'a-no'], lamp: 'a-disc' },
 };
 // ---------- Réglages et sauvegarde ----------
 const store = {
@@ -43,11 +42,25 @@ const saveDone = () => store.set('mirodoku-fait', done);
 const buzz = ms => { if (set.vib) try { navigator.vibrate?.(ms); } catch (e) {} };
 const T = () => THEMES[set.theme];
 
+// ---------- Langue : celle du téléphone, sauf choix dans les réglages ; l'anglais à défaut ----------
+let tx, lang;
+const W = () => tx.themes[set.theme]; // les mots de l'ambiance
+const world = l => tx.worlds[l.world] || l.world, tier = l => tx.tiers[l.tier] || l.tier;
+function applyLang() {
+  const wish = [query.get('langue'), set.lang, ...(navigator.languages || [navigator.language])].map(x => String(x || '').slice(0, 2).toLowerCase());
+  lang = wish.find(x => TEXTES[x]) || 'en'; tx = TEXTES[lang];
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = tx[e.dataset.t]; });
+  document.querySelectorAll('[data-ta]').forEach(e => { e.setAttribute('aria-label', tx[e.dataset.ta]); });
+  $('toolName').textContent = W().verb;
+  homeLabel();
+}
+
 let LEVELS = [], TESTS = [], loading = null;
 const fetchJson = f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 function loadPack() {
   loading = fetchJson('levels.json').then(l => { LEVELS = l; homeLabel(); })
-    .catch(() => { $('playBtn').textContent = 'Pas de réseau, réessayer'; });
+    .catch(() => { $('playBtn').textContent = tx.noNet; });
   return loading;
 }
 
@@ -176,7 +189,7 @@ function paint(bd, l, st) {
     const s = st[r][c], p = bd.P[r * m + c], [a, b] = reflOf(l, r, c), q = bd.Q[a * m + b];
     p.classList.toggle('on', s === 1); p.classList.toggle('xx', s === 2); p.classList.toggle('bad', s === 3);
     q.classList.toggle('on', s === 1); q.classList.toggle('xx', s >= 2);
-    if (p.tagName === 'BUTTON') p.setAttribute('aria-label', `Ligne ${r + 1}, colonne ${c + 1}${s === 1 ? ', coloriée' : s >= 2 ? ', croix' : ''}`);
+    if (p.tagName === 'BUTTON') p.setAttribute('aria-label', tx.cell(r + 1, c + 1, s));
   }
   for (const { r, c, k } of l.numbers) bd.Q[r * m + c].classList.toggle('ok', around(l, st, r, c) === k);
   for (const e of bd.K) {
@@ -274,15 +287,15 @@ function applyTheme() {
   $('homeWorld').className = 'world t-' + set.theme;
   $('homeWorld').innerHTML = `<div class="land"><h1 class="logo">Mirodoku</h1>${v}</div><div class="pool">${v}</div>`;
   $('toolArt').innerHTML = swatch('on');
-  $('toolName').textContent = T().verb;
+  $('toolName').textContent = W().verb;
 }
 function homeLabel() {
-  if (LEVELS.length) $('playBtn').textContent = Object.keys(done).length ? 'Jouer le niveau ' + (nextLevel() + 1) : 'Jouer';
+  $('playBtn').textContent = LEVELS.length && Object.keys(done).length ? tx.playN(nextLevel() + 1) : tx.play;
 }
 
 // ---------- Ambiances (?choix) : le style de base et les futurs packs ----------
 function drawStyle() {
-  $('cThemes').innerHTML = Object.entries(THEMES).map(([k, o]) => `<button class="opt" data-theme="${k}" aria-pressed="${k === set.theme}"><span class="ck">${use('i-check')}</span><span class="mini"></span><strong>${esc(o.name)}</strong><small>${k === 'lac' ? 'Le style de base.' : 'Futur pack.'} ${esc(o.txt)}</small></button>`).join('');
+  $('cThemes').innerHTML = Object.keys(THEMES).map(k => `<button class="opt" data-theme="${k}" aria-pressed="${k === set.theme}"><span class="ck">${use('i-check')}</span><span class="mini"></span><strong>${esc(tx.themes[k].name)}</strong><small>${esc(tx.themes[k].txt)}</small></button>`).join('');
   document.querySelectorAll('#cThemes .opt').forEach(b => mini(b.querySelector('.mini'), b.dataset.theme));
 }
 $('cThemes').addEventListener('click', e => {
@@ -307,14 +320,6 @@ async function drawTests() {
 $('testList').addEventListener('click', e => { const b = e.target.closest('.dot'); if (b) startLevel(+b.dataset.i, true); });
 
 // ---------- Niveaux ----------
-const WORLD_TXT = {
-  Reflet: 'Le principe : un côté pour jouer, l\'autre pour le reflet.',
-  Vitre: 'Nouveau : le miroir se redresse.',
-  Envers: 'Nouveau : on joue de l\'autre côté du miroir.',
-  Lanternes: 'Nouveau : les lanternes comptent les reflets autour d\'elles.',
-  Brume: 'Nouveau : des chiffres se cachent.',
-  'Étoiles': 'Nouveau : les étoiles doivent être couvertes.',
-};
 const isDone = i => !!done[i + 1];
 const unlocked = i => set.all || i === 0 || isDone(i - 1);
 function nextLevel() { let i = 0; while (isDone(i)) i++; return i; }
@@ -322,7 +327,7 @@ function nextLevel() { let i = 0; while (isDone(i)) i++; return i; }
 const CHAP = 50;
 async function drawLevels() {
   await loading;
-  if (!LEVELS.length) { $('chapters').innerHTML = '<p>Les niveaux ne se chargent pas. Vérifie ta connexion, puis reviens ici.</p>'; return; }
+  if (!LEVELS.length) { $('chapters').innerHTML = `<p>${tx.noLevels}</p>`; return; }
   await readyEndless().catch(() => {});
   // Le pack, puis les chapitres sans fin : on montre toujours celui qui vient.
   const cur = nextLevel(), last = Math.max(...Object.keys(done).map(Number), cur + 1);
@@ -331,13 +336,13 @@ async function drawLevels() {
   const dots = k => range(CHAP).map(x => {
     const i = k * CHAP + x, id = i + 1, big = info(i).big;
     return unlocked(i)
-      ? `<button class="dot ${i === cur ? 'cur' : ''} ${big ? 'grand' : ''}" data-i="${i}" aria-label="Niveau ${id}${big ? ', grand miroir' : ''}">${id}${done[id] ? `<i>${use('i-star').repeat(done[id])}</i>` : ''}</button>`
-      : `<button class="dot lock ${big ? 'grand' : ''}" disabled aria-label="Niveau ${id}, verrouillé">${use('i-lock')}</button>`;
+      ? `<button class="dot ${i === cur ? 'cur' : ''} ${big ? 'grand' : ''}" data-i="${i}" aria-label="${tx.level(id)}${big ? ', ' + tx.big.toLowerCase() : ''}">${id}${done[id] ? `<i>${use('i-star').repeat(done[id])}</i>` : ''}</button>`
+      : `<button class="dot lock ${big ? 'grand' : ''}" disabled aria-label="${tx.level(id)}, ${tx.locked}">${use('i-lock')}</button>`;
   }).join('');
   $('chapters').innerHTML = range(total).map(k => {
     const l = info(k * CHAP), got = range(CHAP).filter(x => isDone(k * CHAP + x)).length;
-    const txt = l.txt ? 'L\'aventure continue sans fin. ' + l.txt : WORLD_TXT[l.world] || 'Tout se mélange, et ça se corse.';
-    return `<details class="chap" data-w="${esc(l.world)}" data-k="${k}"><summary><b>${k + 1}. ${esc(l.world)}</b><span>${got ? `${got} sur ${CHAP}` : `${k * CHAP + 1} à ${(k + 1) * CHAP}`}</span></summary><p>${esc(txt)}</p><div class="dots"></div></details>`;
+    const txt = l.mood != null ? `${tx.endless} ${tx.moods[l.mood]}` : tx.worldTxt[l.world] || tx.mixed;
+    return `<details class="chap" data-w="${esc(l.world)}" data-k="${k}"><summary><b>${k + 1}. ${esc(world(l))}</b><span>${got ? tx.done(got, CHAP) : tx.span(k * CHAP + 1, (k + 1) * CHAP)}</span></summary><p>${esc(txt)}</p><div class="dots"></div></details>`;
   }).join('');
   // Les 50 boutons d'un chapitre ne sont créés qu'à son ouverture.
   document.querySelectorAll('#chapters .chap').forEach(d => {
@@ -357,7 +362,7 @@ function sheet(title, body, buttons, art) {
   for (const [label, cls, fn] of buttons) {
     const b = document.createElement('button');
     b.className = cls; b.textContent = label;
-    if (['Reprendre', 'Fermer', 'Retour', 'Compris'].includes(label)) b.dataset.esc = 1;
+    if ([tx.resume, tx.close, tx.back, tx.ok].includes(label)) b.dataset.esc = 1;
     b.onclick = () => { $('sheet').hidden = true; fn && fn(); };
     $('sheetA').append(b);
   }
@@ -368,19 +373,22 @@ function sheet(title, body, buttons, art) {
 
 // Les nouveautés sont présentées une seule fois, avec un vrai petit plateau.
 const blank = () => ({ co: L.co, n: 3, m: 3, flip: 0, rows: [1, 2, 1], cols: [2, 1, 1], blocked: [0, 0, 0], stars: [0, 0, 0], numbers: [], st: [[1, 0, 0], [0, 1, 1], [1, 0, 0]] });
-const where = (l, flip = l.flip) => l.co ? (flip ? ['en bas', 'en haut'] : ['en haut', 'en bas']) : (flip ? ['à droite', 'à gauche'] : ['à gauche', 'à droite']);
-const INTRO = {
-  jeu: () => ['Comment jouer', `<p>Joue <b>${where(L)[0]}</b>. Chaque case se reflète <b>${where(L)[1]}</b>.</p><p>Chaque <b>chiffre</b> dit combien de cases sont à ${T().many} dans sa ligne ou sa colonne.</p>`, { ...blank(), demo: [1, 0] }],
-  no: () => ['Pas de reflet ici', `<p>Le reflet ne doit jamais tomber sur <b>${T().noName[L.co ? 0 : 1]}</b>.</p>`, { ...blank(), blocked: [2, 0, 4] }],
-  vert: () => ['Le miroir se redresse', '<p>Joue <b>à gauche</b>. Le reflet apparaît <b>à droite</b>, comme dans une vitre.</p><p>Le long du miroir, les chiffres des <b>lignes</b>. En haut, ceux des <b>colonnes</b>.</p>', { ...blank(), demo: [1, 0] }],
-  flip: () => ['Le monde à l\'envers', `<p>Cette fois, joue <b>${where(L, 1)[0]}</b>. Le reflet est <b>${where(L, 1)[1]}</b>.</p>`, { ...blank(), flip: 1 }],
-  lamp: () => ['Les lanternes', '<p>Une lanterne compte les <b>reflets qui la touchent</b>, tout autour d\'elle, même en diagonale.</p>', { ...blank(), blocked: [2, 0, 0], numbers: [{ r: 0, c: 1, k: 3 }] }],
-  star: () => ['Les étoiles', '<p>Un <b>reflet</b> doit couvrir chaque étoile.</p>', { ...blank(), stars: [0, 4, 0] }],
-  q: () => ['Des chiffres se cachent', '<p>Un <b>?</b> remplace un chiffre. Le reste de la grille suffit pour s\'en passer.</p>', { ...blank(), rows: [1, null, 1], cols: [2, 1, null] }],
-  cur: () => ['Le courant', `<p>Là où l'eau coule, le reflet <b>glisse d'une case</b> dans le sens des flèches. S'il sort d'un côté, il revient de l'autre.</p><p>Les chiffres, eux, comptent <b>ton côté</b>.</p>`, { ...blank(), shift: [0, 1, 0], ...(L.co ? {} : { st: [[0, 1, 0], [0, 0, 1], [1, 1, 0]], rows: [1, 1, 2], cols: [1, 2, 1] }) }],
-  kind: () => ['Collées, séparées', `<div class="rlist"><div><span class="sam wet">${swatch('glued')}</span><span>Un trait : ces cases sont <b>toutes collées</b>.</span></div><div><span class="sam wet">${swatch('apart')}</span><span>Des points : elles ne se touchent <b>jamais</b>.</span></div></div>`],
-  big: () => ['Grand miroir', '<p>Un damier bien plus grand, et des cases plus petites.</p><p>Avec l\'outil <b>' + T().verb + '</b>, garde le doigt posé pour viser, puis <b>lève-le</b> pour valider.</p>'],
+const where = (l, flip = l.flip) => { const [a, b] = l.co ? [tx.top, tx.bottom] : [tx.left, tx.right]; return flip ? [b, a] : [a, b]; };
+const INTRO = { // le petit plateau qui accompagne chaque présentation
+  jeu: () => ({ ...blank(), demo: [1, 0] }),
+  no: () => ({ ...blank(), blocked: [2, 0, 4] }),
+  vert: () => ({ ...blank(), demo: [1, 0] }),
+  flip: () => ({ ...blank(), flip: 1 }),
+  lamp: () => ({ ...blank(), blocked: [2, 0, 0], numbers: [{ r: 0, c: 1, k: 3 }] }),
+  star: () => ({ ...blank(), stars: [0, 4, 0] }),
+  q: () => ({ ...blank(), rows: [1, null, 1], cols: [2, 1, null] }),
+  cur: () => ({ ...blank(), shift: [0, 1, 0], ...(L.co ? {} : { st: [[0, 1, 0], [0, 0, 1], [1, 1, 0]], rows: [1, 1, 2], cols: [1, 2, 1] }) }),
 };
+const ruleRow = (cls, k, t) => `<div><span class="sam ${cls}">${swatch(k)}</span><span>${t}</span></div>`;
+function intro(k) {
+  const [title, body] = tx.intro[k](...where(L, k === 'flip' ? 1 : L.flip), W(), W().no[L.co ? 0 : 1]);
+  return [title, k === 'kind' ? '<div class="rlist">' + ruleRow('wet', 'glued', tx.rule.glued) + ruleRow('wet', 'apart', tx.rule.apart) + '</div>' : body, INTRO[k]?.()];
+}
 const features = l => ['no', 'vert', 'flip', 'lamp', 'star', 'q', 'cur', 'kind', 'big'].filter(k => ({
   no: l.blocked.some((x, r) => x & ~l.numbers.filter(y => y.r === r).reduce((a, y) => a | 1 << y.c, 0)),
   vert: !l.co, flip: l.flip, lamp: l.numbers.length, star: l.stars.some(x => x), q: [...l.rows, ...l.cols].some(v => v == null),
@@ -397,8 +405,8 @@ async function play() {
 async function startLevel(i, test = false) {
   if (!test && !levelAt(i)) {
     // Grille pas encore prête : une petite attente, le temps de la fabriquer.
-    const wait = setTimeout(() => sheet('Un instant', '<p>Le jeu fabrique ta grille.</p>', [['Retour', 'soft', () => { i = -1; }]]), 250);
-    try { await endlessLevel(i + 1); } catch (e) { clearTimeout(wait); sheet('Grille introuvable', '<p>Cette grille n\'a pas pu être fabriquée. Relance le jeu, puis réessaie.</p>', [['Compris', 'big']]); return; }
+    const wait = setTimeout(() => sheet(tx.wait[0], `<p>${tx.wait[1]}</p>`, [[tx.back, 'soft', () => { i = -1; }]]), 250);
+    try { await endlessLevel(i + 1); } catch (e) { clearTimeout(wait); sheet(tx.lost[0], `<p>${tx.lost[1]}</p>`, [[tx.ok, 'big']]); return; }
     clearTimeout(wait); if (i < 0) return;
     $('sheet').hidden = true;
   }
@@ -407,8 +415,8 @@ async function startLevel(i, test = false) {
   if (!test && i + 1 + AHEAD > LEVELS.length) prepare(i + 1).catch(() => {}); over = false; aim = null;
   st = range(L.n).map(() => new Array(L.m).fill(0));
   hearts = 3; undo = []; hints = 3; t0 = Date.now(); last = null; stroke = null;
-  $('gLevel').textContent = L.title || 'Niveau ' + L.id;
-  $('gWorld').textContent = L.big && !test ? 'Grand miroir' : L.world;
+  $('gLevel').textContent = L.title || tx.level(L.id);
+  $('gWorld').textContent = L.big && !test ? tx.big : world(L);
   const co = L.co;
   $('game').className = 'screen ' + (co ? 'co' : 'de');
   $('scene').className = `sc t-${set.theme} ${co ? 'co' : 'de'}`;
@@ -424,8 +432,8 @@ async function startLevel(i, test = false) {
   (function next() {
     const k = queue.shift(); if (!k) { t0 = Date.now(); return; }
     set.seen[k] = true; keep();
-    const [t, b, a] = INTRO[k]();
-    sheet(t, b, [['Compris', 'big', next]], a);
+    const [t, b, a] = intro(k);
+    sheet(t, b, [[tx.ok, 'big', next]], a);
   })();
 }
 function layout() {
@@ -440,9 +448,7 @@ addEventListener('resize', () => { if (L && !$('game').hidden) layout(); });
 
 function coach() {
   const ons = st.flat().filter(x => x === 1).length;
-  const t = testing ? '' : idx === 0 ? (ons ? `Bravo ! Les chiffres disent combien de cases sont à ${T().many}.` : `Touche deux fois une case pour ${T().it}.`)
-    : idx === 1 ? 'Une seule touche pose une croix, pour dire : ici, rien.'
-    : idx === 2 ? 'Glisse le doigt pour poser plusieurs croix d\'un coup.' : '';
+  const says = tx.coach(W()), t = testing ? '' : idx === 0 ? says[ons ? 1 : 0] : says[idx + 1] || '';
   if ($('coach').textContent !== t) $('coach').textContent = t;
   const h = $('coach').offsetHeight;
   $('coach').hidden = !t;
@@ -457,7 +463,7 @@ function update() {
 }
 function drawHearts(lost) {
   $('hearts').innerHTML = range(3).map(i => `<svg class="${i < hearts ? '' : 'off'} ${i === lost ? 'lost' : ''}"><use href="#i-heart"/></svg>`).join('');
-  $('hearts').setAttribute('aria-label', hearts + (hearts > 1 ? ' vies' : ' vie'));
+  $('hearts').setAttribute('aria-label', tx.lives(hearts));
 }
 const cell = (r, c) => $('board').P[r * L.m + c];
 function fx(r, c, cls, ms = 450) { const e = cell(r, c); e.classList.add(cls); setTimeout(() => e.classList.remove(cls), ms); }
@@ -546,24 +552,17 @@ $('toolX').onclick = () => setTool('X');
 $('toolF').onclick = () => setTool('F');
 $('undoBtn').onclick = () => { for (const [r, c, v] of undo.pop() || []) if (st[r][c] === 0 || st[r][c] === 2) st[r][c] = v; update(); };
 $('rulesBtn').onclick = () => {
-  const side = L.co ? 0 : 1, f = features(L), row = (cls, k, t) => `<div><span class="sam ${cls}">${swatch(k)}</span><span>${t}</span></div>`;
-  sheet('Les règles', '<div class="rlist">' +
-    row('dry', 'on', `Joue ${where(L)[0]}, le reflet apparaît ${where(L)[1]}.`) +
-    row('wet', '3', `Nombre de cases à ${T().many} dans la ligne ou la colonne. Il pâlit quand le compte est bon.`) +
-    row('dry', 'x', 'Une croix marque une case vide. Elle ne coûte rien.') +
-    (f.includes('no') ? row('wet', 'no', `Pas de reflet sur ${T().noName[side]}.`) : '') +
-    (f.includes('lamp') ? row('wet', 'lamp', 'Nombre de reflets tout autour de la lanterne, même en diagonale.') : '') +
-    (f.includes('star') ? row('wet', 'star', 'Un reflet doit couvrir l\'étoile.') : '') +
-    (f.includes('q') ? row('wet', '?', 'Chiffre caché.') : '') +
-    (f.includes('cur') ? row('wet', 'cur', 'Le reflet glisse d\'une case dans le sens des flèches. Les chiffres comptent ton côté.') : '') +
-    (L.rowK?.includes(1) || L.colK?.includes(1) ? row('wet', 'glued', 'Un trait : ces cases sont toutes collées.') : '') +
-    (L.rowK?.includes(2) || L.colK?.includes(2) ? row('wet', 'apart', 'Des points : elles ne se touchent jamais.') : '') + '</div>', [['Reprendre', 'big']]);
+  const f = features(L), r = tx.rule, has = (...k) => k.some(x => L.rowK?.includes(x) || L.colK?.includes(x));
+  sheet(tx.rulesT, '<div class="rlist">' + ruleRow('dry', 'on', r.on(...where(L))) + ruleRow('wet', '3', r.num(W())) + ruleRow('dry', 'x', r.x) +
+    (f.includes('no') ? ruleRow('wet', 'no', r.no(W().no[L.co ? 0 : 1])) : '') +
+    ['lamp', 'star', 'q', 'cur'].map(k => f.includes(k) ? ruleRow('wet', k === 'q' ? '?' : k, r[k]) : '').join('') +
+    (has(1) ? ruleRow('wet', 'glued', r.glued) : '') + (has(2) ? ruleRow('wet', 'apart', r.apart) : '') + '</div>', [[tx.resume, 'big']]);
 };
-$('moreBtn').onclick = () => sheet(L.title || 'Niveau ' + L.id, `<p>${esc(L.world)}, ${esc(L.tier.toLowerCase())}</p>`, [
-  ['Reprendre', 'big'],
-  ['Recommencer la grille', 'soft', () => startLevel(idx, testing)],
-  ['Règles', 'soft', () => $('rulesBtn').click()],
-  ['Réglages', 'soft', settings],
+$('moreBtn').onclick = () => sheet(L.title || tx.level(L.id), `<p>${esc(world(L))}, ${esc(tier(L).toLowerCase())}</p>`, [
+  [tx.resume, 'big'],
+  [tx.restart, 'soft', () => startLevel(idx, testing)],
+  [tx.rules, 'soft', () => $('rulesBtn').click()],
+  [tx.settings, 'soft', settings],
 ]);
 
 // ---------- Indice : colorie une case que l'on peut déduire ----------
@@ -594,7 +593,7 @@ $('hintBtn').onclick = () => {
 };
 
 // ---------- Fin de partie ----------
-const PRAISE = [[0.5, 'Incroyable !'], [0.8, 'Super !'], [1.2, 'Bien joué !'], [Infinity, 'Réussi !']];
+const PRAISE = [0.5, 0.8, 1.2, Infinity];
 function win() {
   over = true;
   const sec = Math.max(1, Math.round((Date.now() - t0) / 1000)), bd = $('board');
@@ -602,38 +601,43 @@ function win() {
   buzz([20, 40, 20]);
   [bd.P, bd.Q].forEach(a => a.forEach((e, i) => e.style.setProperty('--d', (Math.floor(i / L.m) + i % L.m) * 45 + 'ms')));
   bd.classList.add('win');
-  const word = PRAISE.find(([k]) => sec / (8 + L.difficulty * 2.5) <= k)[1], time = sec < 60 ? sec + ' secondes' : `${Math.floor(sec / 60)} min ${sec % 60} s`;
-  setTimeout(() => { if (!$('game').hidden) sheet(word, `<div class="stars">${range(3).map(i => `<svg class="${i < hearts ? 'on' : ''}" style="animation-delay:${i * 140}ms"><use href="#i-star"/></svg>`).join('')}</div><p>Grille résolue en ${time}.</p>`,
-    [...(!testing || idx < TESTS.length - 1 ? [[testing ? 'Essai suivant' : 'Niveau suivant', 'big', () => startLevel(idx + 1, testing)]] : []), back()]); }, 1000);
+  const word = tx.praise[PRAISE.findIndex(k => sec / (8 + L.difficulty * 2.5) <= k)];
+  setTimeout(() => { if (!$('game').hidden) sheet(word, `<div class="stars">${range(3).map(i => `<svg class="${i < hearts ? 'on' : ''}" style="animation-delay:${i * 140}ms"><use href="#i-star"/></svg>`).join('')}</div><p>${tx.solved(sec)}</p>`,
+    [...(!testing || idx < TESTS.length - 1 ? [[testing ? 'Essai suivant' : tx.next, 'big', () => startLevel(idx + 1, testing)]] : []), back()]); }, 1000);
 }
-const back = () => testing ? ['Tous les essais', 'soft', () => show('tests')] : ['Tous les niveaux', 'soft', () => show('levels')];
+const back = () => testing ? ['Tous les essais', 'soft', () => show('tests')] : [tx.all, 'soft', () => show('levels')];
 function lose() {
   over = true;
-  setTimeout(() => sheet('Plus de vies', '<p>Tu connais déjà un peu mieux cette grille. On la retente ?</p>',
-    [['Réessayer', 'big', () => startLevel(idx, testing)], back()]), 700);
+  setTimeout(() => sheet(tx.noLives[0], `<p>${tx.noLives[1]}</p>`,
+    [[tx.retry, 'big', () => startLevel(idx, testing)], back()]), 700);
 }
 
 // ---------- Réglages ----------
 function settings() {
-  const o = (k, t) => `<label><input type="checkbox" data-o="${k}" ${set[k] ? 'checked' : ''}>${t}</label>`;
-  sheet('Réglages', '<div class="setl">' + o('both', 'Montrer aussi les chiffres du côté où je joue') + o('auto', 'Croix automatiques quand une ligne est finie') +
-    o('vib', 'Vibrations') + (APP ? '' : o('all', 'Débloquer tous les niveaux (pour tester)')) + '</div>', [['Fermer', 'big', () => {
+  const o = k => `<label><input type="checkbox" data-o="${k}" ${set[k] ? 'checked' : ''}>${tx.opt[k]}</label>`;
+  const langs = [['', tx.auto], ...Object.entries(TEXTES).map(([k, t]) => [k, t.nom])];
+  sheet(tx.settings, '<div class="setl">' + o('both') + o('auto') + o('vib') + (APP ? '' : o('all')) +
+    `<label class="pickl">${tx.langue}<select data-o="lang">${langs.map(([k, n]) => `<option value="${k}" ${(set.lang || '') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`, [[tx.close, 'big', () => {
     if (!$('game').hidden) { build($('board'), L, set.theme, { both: set.both }); update(); layout(); }
     if (!$('levels').hidden) drawLevels();
-  }], ['Confidentialité et licences', 'soft', legal]]);
+  }], [tx.legalBtn, 'soft', legal]]);
 }
 function legal() {
-  sheet('Confidentialité', '<div class="txt"><p><b>Mirodoku ne collecte aucune donnée.</b> Pas de compte, pas de publicité, pas de suivi. Le jeu fonctionne sans connexion.</p>' +
-    '<p>Ta progression et tes réglages restent sur ton téléphone. Si la sauvegarde Android est activée, Google peut en garder une copie dans ton propre compte. Désinstaller le jeu efface tout du téléphone.</p>' +
-    '<p>Une question ? Écris à l\'adresse indiquée sur la page du jeu dans le Play Store.</p>' +
-    '<p><b>Licences.</b> Polices Fredoka (© The Fredoka Project Authors) et Atkinson Hyperlegible (© Braille Institute of America), sous licence SIL Open Font 1.1. Capacitor (© Drifty Co.), sous licence MIT.</p></div>', [['Retour', 'big', settings]]);
+  sheet(tx.legalT, '<div class="txt">' + tx.legal.map(t => `<p>${t}</p>`).join('') + '</div>', [[tx.back, 'big', settings]]);
 }
-$('sheetB').addEventListener('change', e => { const k = e.target.dataset.o; if (k) { set[k] = e.target.checked; keep(); } });
+$('sheetB').addEventListener('change', e => { 
+  const k = e.target.dataset.o; if (!k) return;
+  set[k] = k === 'lang' ? e.target.value : e.target.checked; keep();
+  if (k !== 'lang') return;
+  applyLang(); settings();
+  if (L) { $('gLevel').textContent = L.title || tx.level(L.id); $('gWorld').textContent = L.big && !testing ? tx.big : world(L); }
+ });
 
 $('playBtn').onclick = play;
 $('levelsBtn').onclick = () => show('levels');
 $('settingsBtn').onclick = settings;
 
+applyLang();
 applyTheme();
 loadPack();
 show(query.has('choix') ? 'style' : query.has('essais') ? 'tests' : 'home');

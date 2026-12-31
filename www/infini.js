@@ -47,15 +47,15 @@ export const pack = p => ({
 // 20 chapitres avant de se stabiliser. Un niveau sur 10 est un grand miroir, et
 // le premier de chaque série de 5 est plus calme, pour souffler.
 const MOODS = [
-  { txt: 'Beaucoup de lanternes.', opt: { numberRate: 1, hide: 4, starRate: 0.08 } },
-  { txt: 'Beaucoup de chiffres cachés.', opt: { numberRate: 0.9, hide: 6, starRate: 0.12 } },
-  { txt: 'Le ciel se remplit d\'étoiles.', opt: { numberRate: 0.8, hide: 4, starRate: 0.4 } },
-  { txt: 'Peu de lanternes, beaucoup d\'obstacles.', opt: { numberRate: 0.5, hide: 5, starRate: 0.1 } },
+  { opt: { numberRate: 1, hide: 4, starRate: 0.08 } }, // Beaucoup de lanternes.
+  { opt: { numberRate: 0.9, hide: 6, starRate: 0.12 } }, // Beaucoup de chiffres cachés.
+  { opt: { numberRate: 0.8, hide: 4, starRate: 0.4 } }, // Le ciel se remplit d'étoiles.
+  { opt: { numberRate: 0.5, hide: 5, starRate: 0.1 } }, // Peu de lanternes, beaucoup d'obstacles.
 ];
 export const VERSION = 1; // à augmenter si une recette change : les grilles gardées sont refaites
 export function about(id) {
   const c = Math.floor((id - FIRST) / PER);
-  return { id, world: `Horizon ${c + 1}`, txt: MOODS[c % MOODS.length].txt, ...(id % 10 === 0 ? { big: 1 } : {}) };
+  return { id, world: `Horizon ${c + 1}`, mood: c % MOODS.length, ...(id % 10 === 0 ? { big: 1 } : {}) };
 }
 export function endless(id) {
   const c = Math.floor((id - FIRST) / PER), i = (id - 1) % PER, t = i / (PER - 1), up = Math.min(1, c / 20);

@@ -75,26 +75,26 @@
   <div class="world" id="homeWorld"></div>
   <div class="homebox">
     <button class="big" id="playBtn">Jouer</button>
-    <div class="pair"><button class="soft" id="levelsBtn">Niveaux</button><button class="soft" id="settingsBtn">Réglages</button></div>
+    <div class="pair"><button class="soft" id="levelsBtn" data-t="levels">Niveaux</button><button class="soft" id="settingsBtn" data-t="settings">Réglages</button></div>
   </div>
 </section>
 
 <!-- Ambiances : style de base et futurs packs (?choix) -->
 <section id="style" class="screen page" hidden>
-  <div class="bar"><button class="icon" data-back="home" aria-label="Retour"><svg><use href="#i-back"/></svg></button><h2>Ambiances</h2></div>
+  <div class="bar"><button class="icon" data-back="home" data-ta="back" aria-label="Retour"><svg><use href="#i-back"/></svg></button><h2>Ambiances</h2></div>
   <div class="scroll"><div class="cards" id="cThemes"></div></div>
   <div class="foot"><button class="big" id="tryBtn">Essayer</button></div>
 </section>
 
 <!-- Mécaniques à valider (?essais) -->
 <section id="tests" class="screen page" hidden>
-  <div class="bar"><button class="icon" data-back="home" aria-label="Retour"><svg><use href="#i-back"/></svg></button><h2>Essais difficiles</h2></div>
+  <div class="bar"><button class="icon" data-back="home" data-ta="back" aria-label="Retour"><svg><use href="#i-back"/></svg></button><h2>Essais difficiles</h2></div>
   <div class="scroll" id="testList"></div>
 </section>
 
 <!-- Liste des niveaux -->
 <section id="levels" class="screen page" hidden>
-  <div class="bar"><button class="icon" data-back="home" aria-label="Retour"><svg><use href="#i-back"/></svg></button><h2>Niveaux</h2></div>
+  <div class="bar"><button class="icon" data-back="home" data-ta="back" aria-label="Retour"><svg><use href="#i-back"/></svg></button><h2 data-t="levels">Niveaux</h2></div>
   <div class="scroll" id="chapters"></div>
 </section>
 
@@ -102,21 +102,21 @@
 <section id="game" class="screen" hidden>
   <div class="sc" id="scene"><div class="land"></div><div class="pool"></div><div class="bank"></div></div>
   <div class="bar gbar">
-    <button class="icon" data-back="list" aria-label="Retour à la liste"><svg><use href="#i-back"/></svg></button>
+    <button class="icon" data-back="list" data-ta="backList" aria-label="Retour à la liste"><svg><use href="#i-back"/></svg></button>
     <div class="ttl"><b id="gLevel">Niveau 1</b><span id="gWorld"></span></div>
     <div id="hearts" role="img" aria-label="3 vies"></div>
-    <button class="icon" id="moreBtn" aria-label="Menu"><svg><use href="#i-more"/></svg></button>
+    <button class="icon" id="moreBtn" data-ta="menu" aria-label="Menu"><svg><use href="#i-more"/></svg></button>
   </div>
   <div id="stage"><div class="bd" id="board"></div></div>
   <p id="coach" role="status" hidden></p>
   <div class="dock">
-    <div class="seg" role="group" aria-label="Outil">
-      <button id="toolX" aria-pressed="true"><span class="sw sx"><svg><use href="#i-x"/></svg></span>Croix</button>
+    <div class="seg" role="group" data-ta="tool" aria-label="Outil">
+      <button id="toolX" aria-pressed="true"><span class="sw sx"><svg><use href="#i-x"/></svg></span><span data-t="cross">Croix</span></button>
       <button id="toolF" aria-pressed="false"><span class="sw" id="toolArt"></span><span id="toolName">Colorier</span></button>
     </div>
-    <button id="hintBtn" class="rb"><span class="ico"><svg><use href="#i-hint"/></svg><em id="hintN"></em></span>Indice</button>
-    <button id="undoBtn" class="rb"><span class="ico"><svg><use href="#i-undo"/></svg></span>Annuler</button>
-    <button id="rulesBtn" class="rb"><span class="ico"><svg><use href="#i-rules"/></svg></span>Règles</button>
+    <button id="hintBtn" class="rb"><span class="ico"><svg><use href="#i-hint"/></svg><em id="hintN"></em></span><span data-t="hint">Indice</span></button>
+    <button id="undoBtn" class="rb"><span class="ico"><svg><use href="#i-undo"/></svg></span><span data-t="undo">Annuler</span></button>
+    <button id="rulesBtn" class="rb"><span class="ico"><svg><use href="#i-rules"/></svg></span><span data-t="rules">Règles</span></button>
   </div>
 </section>
 
@@ -131,6 +131,7 @@
 </div>
 
 </div>
+<script src="textes.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

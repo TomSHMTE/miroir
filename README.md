@@ -17,6 +17,10 @@ Puzzle mobile à niveaux : on colorie d'un côté du miroir, le reflet apparaît
 - La clé de signature ne va jamais dans ce dépôt.
 - Icône : `store/icone.svg`. Licences : `licences/LISEZMOI.md`.
 
+## Langues
+
+Le jeu suit la langue du téléphone (français ou anglais, l'anglais servant pour toutes les autres). Le joueur peut la changer dans les réglages du jeu ou dans ceux d'Android. Tous les textes sont dans `www/textes.js`. Pour tester : `?langue=en`.
+
 ## Écrans cachés
 
 - https://tomshmte.github.io/miroir/?essais : mécaniques difficiles à valider (grand miroir, courant, collées/séparées, tout à la fois).

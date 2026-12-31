@@ -24,6 +24,9 @@ const info = await p.evaluate(() => ({ w: innerWidth, h: innerHeight, over: docu
 console.log(JSON.stringify(info));
 check(info.app === '1', 'version publique'); check(!info.over, 'rien ne dépasse, même en grande police'); check(/App/.test(info.plugins), 'bouton retour relié');
 shot('1-accueil');
+const langue = () => p.evaluate(() => [navigator.language, document.documentElement.lang, document.getElementById('levelsBtn').textContent].join(' '));
+console.log('Langue :', await langue());
+check(/^en\S* en Levels$/.test(await langue()), 'téléphone en anglais : jeu en anglais');
 // Vrais appuis envoyés par le système. Selon la version, le jeu commence sous la barre d'état.
 const [, tall] = sh('shell wm size').toString().match(/(\d+)\s*$/), dpr = await p.evaluate(() => devicePixelRatio);
 const status = +(sh('shell dumpsys window').toString().match(/type=statusBars frame=\[0,0\]\[\d+,(\d+)\]/)?.[1] || 0);
@@ -34,7 +37,7 @@ const mid = s => p.evaluate(s => { const b = document.querySelector(s)?.getBound
 const tap = async s => tapAt(...await mid(s));
 const vis = s => p.evaluate(s => { const e = document.querySelector(s); return !!e && !!e.offsetParent; }, s);
 await tap('#settingsBtn'); await wait(500);
-{ const t = await p.textContent('#sheetB'); check(t.includes('Vibrations') && !t.includes('Débloquer'), 'réglages ouverts, sans le déblocage des niveaux'); }
+{ const t = await p.textContent('#sheetB'); check(t.includes('Vibration') && !/Débloquer|Unlock/.test(t), 'réglages ouverts, sans le déblocage des niveaux'); }
 await tap('#sheetA .soft'); await wait(500); shot('2-confidentialite');
 check(await p.evaluate(() => document.querySelector('#sheet .card').getBoundingClientRect().bottom <= innerHeight), 'fenêtre confidentialité dans l\'écran');
 sh('shell input keyevent 4'); await wait(500); sh('shell input keyevent 4'); await wait(500);
@@ -47,7 +50,7 @@ for (const n of [1, 2]) {
   for (let k = 0; k < 8 && !(await p.evaluate(() => document.getElementById('sheet').hidden)); k++) { await tap('#sheetA button'); await wait(400); }
   if (!(await p.getAttribute('#toolF', 'aria-pressed') === 'true')) await tap('#toolF');
   for (let r = 0; r < l.n; r++) for (let c = 0; c < l.m; c++) if (l.sol[r] >> c & 1) await tap(`#board>.p[data-r="${r}"][data-c="${c}"]`);
-  await wait(1600); check((await p.textContent('#sheet')).includes('résolue'), `niveau ${n} joué au doigt et gagné`);
+  await wait(1600); check(!!(await p.textContent('#sheet')).match(/résolue|solved/), `niveau ${n} joué au doigt et gagné`);
   if (n === 1) shot('4-gagne');
   await tap('#sheetA button'); await wait(900);
 }
@@ -62,7 +65,14 @@ check(!errors.length, 'aucune erreur ' + errors.join(' | '));
 // Fermeture complète puis réouverture : la progression est gardée.
 sh(`shell am force-stop ${PKG}.essai`); start(PKG + '.essai'); await wait(4000);
 const p2 = await (await dev.webView({ pkg: PKG + '.essai' })).page();
-check((await p2.textContent('#playBtn')).includes('3'), 'progression gardée après fermeture : ' + await p2.textContent('#playBtn'));
+const libelle = await p2.textContent('#playBtn');
+check(libelle.includes('3'), 'progression gardée après fermeture : ' + libelle);
+
+// Langue choisie dans Android pour cette appli : le jeu suit.
+sh(`shell cmd locale set-app-locales ${PKG}.essai --user 0 --locales fr-FR`); sh(`shell am force-stop ${PKG}.essai`); start(PKG + '.essai'); await wait(4000);
+const p3 = await (await dev.webView({ pkg: PKG + '.essai' })).page();
+const fr = await p3.evaluate(() => [navigator.language, document.documentElement.lang, document.getElementById('playBtn').textContent].join(' '));
+check(/fr Jouer le niveau 3$/.test(fr), 'téléphone en français : jeu en français, progression gardée (' + fr + ')'); shot('8-francais');
 
 // La version optimisée, celle du Play Store, démarre aussi.
 sh('logcat -c'); sh('install -r sortie/mirodoku-release-essai.apk'); start(PKG); await wait(5000); shot('7-version-store');
