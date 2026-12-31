@@ -2,11 +2,20 @@
 
 Puzzle mobile à niveaux : on colorie d'un côté du miroir, le reflet apparaît de l'autre.
 
-- `www/` : le jeu (HTML et JavaScript), en ligne sur https://tomshmte.github.io/miroir/ et bientôt emballé en appli Android avec Capacitor.
+- `www/` : le jeu (HTML et JavaScript), en ligne sur https://tomshmte.github.io/miroir/ et emballé en appli Android avec Capacitor.
 - `www/puzzle.js` : le moteur (solveur logique, contrôle d'unicité, générateur).
 - `www/infini.js` : les recettes de niveaux, et la suite sans fin après le niveau 1000. `www/fabrique.js` la fait tourner en arrière-plan.
 - `scripts/check-endless.js` : contrôle la suite sans fin (logique, solution unique, doublons).
 - `scripts/make-levels.js` : fabrique l'aventure `www/levels.json` et les essais `www/levels-essais.json` (`npm run levels`).
+
+## Appli Android
+
+- `npm run app` prépare la version publique dans `dist/` (`scripts/build-app.js` retire les écrans d'essai et « Débloquer tous les niveaux ») puis met à jour `android/`.
+- `.github/workflows/android.yml` compile à chaque changement, joue sur un téléphone Android simulé (`scripts/test-android.mjs`) et dépose les fichiers sur la branche `sorties-android` : appli d'essai, paquet à signer, captures.
+- Identifiant : `io.github.tomshmte.miroir`, définitif après le premier envoi. Le nom affiché, lui, peut changer (`capacitor.config.json`, `strings.xml`).
+- Le jeu ne demande que la vibration, pas internet. À remettre dans `AndroidManifest.xml` le jour des pubs, avec `www/confidentialite.html` et les formulaires de la Play Console.
+- La clé de signature ne va jamais dans ce dépôt.
+- Icône : `store/icone.svg`. Licences : `licences/LISEZMOI.md`.
 
 ## Écrans cachés
 
