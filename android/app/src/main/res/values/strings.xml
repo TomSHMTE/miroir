@@ -2,6 +2,4 @@
 <resources>
     <string name="app_name">Mirodoku</string>
     <string name="title_activity_main">Mirodoku</string>
-    <string name="package_name">io.github.tomshmte.miroir</string>
-    <string name="custom_url_scheme">io.github.tomshmte.miroir</string>
 </resources>

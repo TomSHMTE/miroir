@@ -24,12 +24,17 @@ const info = await p.evaluate(() => ({ w: innerWidth, h: innerHeight, over: docu
 console.log(JSON.stringify(info));
 check(info.app === '1', 'version publique'); check(!info.over, 'rien ne dépasse, même en grande police'); check(/App/.test(info.plugins), 'bouton retour relié');
 shot('1-accueil');
-const tapAt = async (x, y) => { const r = await p.evaluate(() => devicePixelRatio); sh(`shell input tap ${Math.round(x * r)} ${Math.round(y * r)}`); await wait(140); };
+// Vrais appuis envoyés par le système. Selon la version, le jeu commence sous la barre d'état.
+const [, tall] = sh('shell wm size').toString().match(/(\d+)\s*$/), dpr = await p.evaluate(() => devicePixelRatio);
+const status = +(sh('shell dumpsys window').toString().match(/type=statusBars frame=\[0,0\]\[\d+,(\d+)\]/)?.[1] || 0);
+const top = info.h * dpr > tall - 10 ? 0 : status;
+console.log('Écran', tall, 'jeu', Math.round(info.h * dpr), 'décalage', top);
+const tapAt = async (x, y) => { sh(`shell input tap ${Math.round(x * dpr)} ${Math.round(y * dpr + top)}`); await wait(140); };
 const mid = s => p.evaluate(s => { const b = document.querySelector(s)?.getBoundingClientRect(); return b && [b.x + b.width / 2, b.y + b.height / 2]; }, s);
 const tap = async s => tapAt(...await mid(s));
 const vis = s => p.evaluate(s => { const e = document.querySelector(s); return !!e && !!e.offsetParent; }, s);
 await tap('#settingsBtn'); await wait(500);
-check(!(await p.textContent('#sheetB')).includes('Débloquer'), 'pas de triche dans les réglages');
+{ const t = await p.textContent('#sheetB'); check(t.includes('Vibrations') && !t.includes('Débloquer'), 'réglages ouverts, sans le déblocage des niveaux'); }
 await tap('#sheetA .soft'); await wait(500); shot('2-confidentialite');
 check(await p.evaluate(() => document.querySelector('#sheet .card').getBoundingClientRect().bottom <= innerHeight), 'fenêtre confidentialité dans l\'écran');
 sh('shell input keyevent 4'); await wait(500); sh('shell input keyevent 4'); await wait(500);

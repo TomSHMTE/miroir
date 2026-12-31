@@ -254,7 +254,10 @@ function show(id) {
   if (id === 'home') homeLabel();
 }
 // Barre d'état du téléphone : icônes claires quand le haut de l'écran est foncé.
-function bars(dark) { native?.SystemBars?.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(() => {}); }
+// Sur les anciens téléphones, le jeu s'arrête sous cette barre, qui reste claire : icônes foncées.
+const probe = document.body.appendChild(document.createElement('i'));
+probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px)';
+function bars(dark) { native?.SystemBars?.setStyle({ style: dark && probe.offsetHeight > 0 ? 'DARK' : 'LIGHT' }).catch(() => {}); }
 // Bouton retour d'Android : ferme la fenêtre, puis remonte d'un écran, puis quitte.
 function goBack() {
   if (!$('sheet').hidden) { ($('sheetA').querySelector('[data-esc]') || $('sheetA').lastElementChild)?.click(); return; }
