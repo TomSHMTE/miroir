@@ -36,7 +36,9 @@ jobs:
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           cp android/app/build/outputs/apk/debug/app-debug.apk sortie/mirodoku-essai.apk
           cp android/app/build/outputs/bundle/release/app-release.aab sortie/mirodoku-a-signer.aab
-          "$BT/apksigner" sign --ks ~/.android/debug.keystore --ks-pass pass:android --out sortie/mirodoku-release-essai.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
+          # Clé jetable, juste pour installer la version optimisée sur le téléphone simulé.
+          keytool -genkeypair -keystore /tmp/jetable.p12 -storepass android -alias essai -dname CN=essai -keyalg RSA -validity 2 2>/dev/null
+          "$BT/apksigner" sign --ks /tmp/jetable.p12 --ks-pass pass:android --out sortie/mirodoku-release-essai.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
           "$BT/aapt2" dump badging sortie/mirodoku-release-essai.apk | grep -E "^package|sdkVersion|targetSdk|uses-permission|application-label:|debuggable"
           ls -l sortie
       - name: Autoriser le téléphone simulé
