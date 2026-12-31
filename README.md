@@ -48,6 +48,14 @@ La difficulté se mesure en « et si » (`steps`) : le nombre de fois où il fau
 
 Le téléphone fabrique les grilles lui-même, sans connexion. Le numéro du niveau sert de graine : tout le monde a la même grille. Cinq grilles sont préparées d'avance. Si une recette change dans `www/infini.js`, augmenter `VERSION` et relancer `node scripts/check-endless.js`.
 
+## Aides et pubs
+
+Stock commun à tous les niveaux (`AIDS` et `bag` dans `www/game.js`) : Astuce (3 au départ), Bouée au niveau 20, Vague au 60, Éclaircie au 210. À chaque déblocage : une démo et une utilisation offerte. Première réussite d'un niveau multiple de 10 : une Astuce ; multiple de 20 : en plus, une autre aide, à tour de rôle.
+
+Effet mesuré sur les niveaux normaux 501 à 1000 (« et si » restants, 7,9 au départ) : Astuce 6,4 ; Vague 3,7 ; Éclaircie 3,6.
+
+Pubs : une contre une aide vide (ou une Bouée à la dernière vie), et une entre deux grilles quand le joueur a joué `AD_GAP` secondes depuis la dernière (300), jamais avant le niveau 15 ni en pleine partie. `ADS = false` tant qu'AdMob n'est pas branché : simulées dans la version web, offertes dans l'appli d'essai.
+
 ## Mécaniques à l'essai
 
 - **Courant** (`shift`) : le reflet d'une rangée glisse d'une case, avec retour de l'autre côté.

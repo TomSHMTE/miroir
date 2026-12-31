@@ -55,6 +55,11 @@ for (const n of [1, 2]) {
   await tap('#sheetA button'); await wait(900);
 }
 shot('5-niveau3');
+for (let k = 0; k < 8 && !(await p.evaluate(() => document.getElementById('sheet').hidden)); k++) { await tap('#sheetA button'); await wait(400); }
+await tap('#aidBtn'); await wait(700); shot('5b-aides');
+check(await vis('#aidList') && await p.textContent('#aidN') === '3', 'tiroir des aides, 3 astuces au départ');
+sh('shell input keyevent 4'); await wait(400); check(!(await vis('#aidList')) && await vis('#game'), 'retour : ferme les aides');
+await tap('#aidBtn'); await wait(600); await tap('[data-aid="hint"]'); await wait(500); check(await p.textContent('#aidN') === '2', 'astuce utilisée');
 for (let k = 0; k < 4 && !(await p.evaluate(() => document.getElementById('sheet').hidden)); k++) { sh('shell input keyevent 4'); await wait(400); }
 sh('shell input keyevent 4'); await wait(700); check(await vis('#levels'), 'retour : du jeu à la liste'); shot('6-niveaux');
 sh('shell input keyevent 4'); await wait(500); check(await vis('#home'), 'retour : de la liste à l\'accueil');

@@ -21,7 +21,7 @@ WHAT AWAITS YOU
 • New ideas chapter after chapter: lanterns, stars, obstacles, hidden numbers
 • A mirror lying down or standing up
 • Large cells and big numbers, easy to read and easy to tap
-• Hints when you get stuck
+• Four kinds of help when you get stuck
 
 RELAXING
 • No countdown

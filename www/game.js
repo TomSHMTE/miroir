@@ -27,11 +27,11 @@ const store = {
 };
 const SET = 'mirodoku-reglages';
 const V = 3;
-let set = { theme: 'lac', seen: {}, auto: false, vib: true, all: false, both: false, ...store.get(SET) };
+let set = { theme: 'lac', seen: {}, auto: false, vib: true, all: false, inf: false, ads: true, both: false, ...store.get(SET) };
 if (set.v !== V) set = { ...set, v: V, theme: 'lac', seen: {} }; // retour au style de base
 // Dans l'appli publiée, pas d'écrans de test ni de niveaux débloqués (voir scripts/build-app.js).
 const APP = !!document.documentElement.dataset.app, native = window.Capacitor?.Plugins;
-if (APP) set.all = false;
+if (APP) set.all = set.inf = set.ads = false;
 const query = new URLSearchParams(APP ? '' : location.search);
 if (THEMES[query.get('style')]) set.theme = query.get('style');
 if (!THEMES[set.theme]) set.theme = 'lac';
@@ -273,6 +273,8 @@ probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-are
 function bars(dark) { native?.SystemBars?.setStyle({ style: dark && probe.offsetHeight > 0 ? 'DARK' : 'LIGHT' }).catch(() => {}); }
 // Bouton retour d'Android : ferme la fenêtre, puis remonte d'un écran, puis quitte.
 function goBack() {
+  if (wave) return endWave();
+  if ($('sheet').hidden && !$('aids').hidden) { $('aids').hidden = true; return; }
   if (!$('sheet').hidden) { ($('sheetA').querySelector('[data-esc]') || $('sheetA').lastElementChild)?.click(); return; }
   const on = screens.find(s => !$(s).hidden);
   if (on === 'home') native?.App?.exitApp(); else $(on).querySelector('[data-back]').click();
@@ -367,7 +369,7 @@ function sheet(title, body, buttons, art) {
     $('sheetA').append(b);
   }
   $('sheet').hidden = false;
-  if (art) { const m = document.createElement('div'); m.className = 'mini'; $('sheetArt').append(m); mini(m, set.theme, art); }
+  if (art) { const m = document.createElement('div'); m.className = 'mini'; $('sheetArt').append(m); if (typeof art === 'function') art(m); else mini(m, set.theme, art); }
   $('sheetA').querySelector('button')?.focus({ preventScroll: true });
 }
 
@@ -396,7 +398,7 @@ const features = l => ['no', 'vert', 'flip', 'lamp', 'star', 'q', 'cur', 'kind',
 }[k]));
 
 // ---------- Partie ----------
-let L, idx, testing = false, st, hearts, tool = 'X', undo, t0, hints, over = false, small = false;
+let L, idx, testing = false, st, hearts, tool = 'X', undo, t0, tp, over = false, small = false; // t0 : début de la grille ; tp : dernier point du temps joué
 
 async function play() {
   if (!LEVELS.length) await loadPack();
@@ -414,7 +416,7 @@ async function startLevel(i, test = false) {
   idx = i; L = test ? TESTS[i] : levelAt(i);
   if (!test && i + 1 + AHEAD > LEVELS.length) prepare(i + 1).catch(() => {}); over = false; aim = null;
   st = range(L.n).map(() => new Array(L.m).fill(0));
-  hearts = 3; undo = []; hints = 3; t0 = Date.now(); last = null; stroke = null;
+  hearts = 3; undo = []; wave = null; teach = null; tp = t0 = Date.now(); last = null; stroke = null;
   $('gLevel').textContent = L.title || tx.level(L.id);
   $('gWorld').textContent = L.big && !test ? tx.big : world(L);
   const co = L.co;
@@ -429,8 +431,10 @@ async function startLevel(i, test = false) {
   const queue = [];
   if (!set.seen.jeu) queue.push('jeu');
   for (const f of features(L)) if (!set.seen[f]) queue.push(f);
+  if (!test) for (const k in AIDS) if (!isOpen(k) && L.id >= AIDS[k].at) queue.push('aid-' + k);
   (function next() {
-    const k = queue.shift(); if (!k) { t0 = Date.now(); return; }
+    const k = queue.shift(); if (!k) { tp = t0 = Date.now(); update(); return; }
+    if (k.startsWith('aid-')) return newAid(k.slice(4), next);
     set.seen[k] = true; keep();
     const [t, b, a] = intro(k);
     sheet(t, b, [[tx.ok, 'big', next]], a);
@@ -448,7 +452,7 @@ addEventListener('resize', () => { if (L && !$('game').hidden) layout(); });
 
 function coach() {
   const ons = st.flat().filter(x => x === 1).length;
-  const says = tx.coach(W()), t = testing ? '' : idx === 0 ? says[ons ? 1 : 0] : says[idx + 1] || '';
+  const says = tx.coach(W()), t = teach ? tx.aidTry[teach] : testing ? '' : idx === 0 ? says[ons ? 1 : 0] : says[idx + 1] || '';
   if ($('coach').textContent !== t) $('coach').textContent = t;
   const h = $('coach').offsetHeight;
   $('coach').hidden = !t;
@@ -456,8 +460,8 @@ function coach() {
 }
 function update() {
   paint($('board'), L, st);
-  $('hintN').textContent = hints;
-  $('hintBtn').disabled = !hints;
+  $('aidN').textContent = Object.keys(AIDS).reduce((a, k) => a + (isOpen(k) ? stock(k) : 0), 0);
+  $('aidBtn').classList.toggle('look', !!teach);
   $('undoBtn').disabled = !undo.length;
   coach();
 }
@@ -516,6 +520,7 @@ $('board').addEventListener('pointerdown', e => {
   if (over || e.button) return;
   const h = hit(e); if (!h) return;
   e.preventDefault();
+  if (wave) return waveAt(h);
   const [r, c] = h, now = e.timeStamp;
   if (tool === 'F' && small) return target(h);
   twin(r, c);
@@ -532,17 +537,19 @@ $('board').addEventListener('pointerdown', e => {
   last = { r, c, t: now, s: stroke };
   update();
 });
-addEventListener('pointermove', e => { if (aim) { const h = hit(e); if (h && (h[0] !== aim[0] || h[1] !== aim[1])) target(h); return; } if (stroke && !over) { const h = hit(e); if (h && stroke.moves.length) mark(...h); } });
+addEventListener('pointermove', e => { if (wave) { if (wave.at) { const h = hit(e); if (h) waveAt(h); } return; } if (aim) { const h = hit(e); if (h && (h[0] !== aim[0] || h[1] !== aim[1])) target(h); return; } if (stroke && !over) { const h = hit(e); if (h && stroke.moves.length) mark(...h); } });
 addEventListener('pointerup', e => {
+  if (wave) { if (wave.at) { const h = hit(e); if (h) fillWave(h); else waveAt(null); } return; }
   stroke = null; if (!aim) return;
   const h = hit(e); target(null); // doigt levé hors de la grille : rien ne se passe
   if (h && !over) color(...h);
 });
-addEventListener('pointercancel', () => { stroke = null; if (aim) target(null); });
+addEventListener('pointercancel', () => { stroke = null; if (wave) waveAt(null); if (aim) target(null); });
 // Clavier : Entrée ou Espace utilise l'outil choisi.
 $('board').addEventListener('click', e => {
   const b = e.target.closest('.p'); if (!b || e.detail || over) return;
   const r = +b.dataset.r, c = +b.dataset.c;
+  if (wave) return fillWave([r, c]);
   if (tool === 'F') return color(r, c);
   stroke = { to: st[r][c] === 2 ? 0 : 2, moves: [] }; mark(r, c); if (stroke.moves.length) undo.push(stroke.moves); stroke = null; update();
 });
@@ -561,13 +568,112 @@ $('rulesBtn').onclick = () => {
 $('moreBtn').onclick = () => sheet(L.title || tx.level(L.id), `<p>${esc(world(L))}, ${esc(tier(L).toLowerCase())}</p>`, [
   [tx.resume, 'big'],
   [tx.restart, 'soft', () => startLevel(idx, testing)],
-  [tx.rules, 'soft', () => $('rulesBtn').click()],
   [tx.settings, 'soft', settings],
 ]);
 
-// ---------- Indice : colorie une case que l'on peut déduire ----------
-$('hintBtn').onclick = () => {
-  if (!hints || over) return;
+// ---------- Aides : un stock commun à tous les niveaux ----------
+const AIDS = { hint: { at: 1, icon: 'i-hint' }, buoy: { at: 20, icon: 'i-buoy' }, wave: { at: 60, icon: 'i-wave' }, clear: { at: 210, icon: 'i-sun' } };
+const bag = { hint: 3, buoy: 0, wave: 0, clear: 0, open: {}, turn: 0, played: 0, ...store.get('mirodoku-aides') };
+const saveBag = () => store.set('mirodoku-aides', bag);
+const isOpen = k => k === 'hint' || !!bag.open[k];
+const stock = k => set.inf ? 9 : bag[k];
+let wave = null, teach = null; // wave : { by: 'r' ou 'c', at: case sous le doigt } ; teach : aide offerte à essayer
+function spend(k) { if (!set.inf) { bag[k]--; saveBag(); } teach = null; }
+
+function drawAids(msg = '') {
+  $('aidMsg').textContent = msg; $('aidMsg').hidden = !msg;
+  $('aidList').innerHTML = Object.keys(AIDS).map(k => {
+    const open = isOpen(k), n = stock(k);
+    return `<button class="aid ${!open ? 'off' : n ? '' : 'none'} ${teach === k ? 'look' : ''}" data-aid="${k}">${use(open ? AIDS[k].icon : 'i-lock')}<em>${!open ? tx.aidAt(AIDS[k].at) : n || (ADS || !APP ? use('i-play') : '') + '+1'}</em><b>${tx.aidName[k]}</b><small>${tx.aidTxt[k]}</small></button>`;
+  }).join('');
+  $('aids').hidden = false;
+}
+$('aidBtn').onclick = () => { if (!over) drawAids(); };
+$('aidClose').onclick = () => { $('aids').hidden = true; };
+$('aids').addEventListener('click', e => { if (e.target === $('aids')) $('aids').hidden = true; });
+$('aidList').addEventListener('click', e => {
+  const k = e.target.closest('.aid')?.dataset.aid; if (!k) return;
+  if (!isOpen(k)) return drawAids(tx.aidLocked(tx.aidName[k], AIDS[k].at));
+  if (k === 'buoy' && hearts > 2) return drawAids(tx.livesFull);
+  if (k === 'clear' && ![...L.rows, ...L.cols].includes(null)) return drawAids(tx.noHidden);
+  $('aids').hidden = true;
+  if (!stock(k)) return refill(k);
+  ({ hint: useHint, buoy: useBuoy, wave: startWave, clear: useClear })[k]();
+});
+
+// Présentation d'une nouvelle aide : une petite démo qui tourne, puis une utilisation offerte.
+function newAid(k, next) {
+  sheet(tx.aidNew[k], tx.aidDemo[k], [[tx.ok, 'big', () => {
+    bag.open[k] = 1; bag[k]++; saveBag();
+    if (tx.aidTry[k]) teach = k;
+    next();
+  }]], el => {
+    const base = { ...blank(), st: [[0, 0, 0], [0, 0, 0], [0, 0, 0]] }, frames = {
+      buoy: on => { el.classList.add('lives'); el.innerHTML = `<div>${[1, 1, on].map((x, i) => `<svg class="${x ? '' : 'off'} ${on && i === 2 ? 'pop' : ''}"><use href="#i-heart"/></svg>`).join('')}</div>`; },
+      wave: on => { mini(el, set.theme, { ...base, st: on ? [[0, 0, 0], [2, 1, 1], [0, 0, 0]] : base.st }); if (on) el.querySelectorAll('.p[data-r="1"]').forEach(x => x.classList.add('pick')); },
+      clear: on => { mini(el, set.theme, on ? base : { ...base, rows: [1, null, 1], cols: [2, 1, null] }); if (on) for (const x of ['row1', 'col2']) el.querySelector(`[data-k="${x}"]`).classList.add('shown'); },
+    };
+    let on = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0; frames[k](on);
+    if (!on) { const t = setInterval(() => { if (!el.isConnected || $('sheet').hidden) return clearInterval(t); frames[k](on = 1 - on); }, 1500); }
+  });
+}
+
+function useBuoy() {
+  spend('buoy'); hearts = Math.min(3, hearts + 1); over = false;
+  update(); drawHearts(hearts - 1); buzz(30);
+}
+function useClear() {
+  const hid = [...L.rows.map((v, i) => v == null && 'row' + i), ...L.cols.map((v, i) => v == null && 'col' + i)].filter(Boolean);
+  spend('clear');
+  // Copie : la grille du pack garde ses chiffres cachés si on recommence.
+  L = { ...L, rows: L.sol.map(x => range(L.m).filter(c => bit(x, c)).length), cols: range(L.m).map(c => L.sol.filter(x => bit(x, c)).length) };
+  build($('board'), L, set.theme, { both: set.both }); update(); layout(); buzz(30);
+  const e = $('board').K.filter(x => hid.includes(x.dataset.k)); e.forEach(x => x.classList.add('shown')); setTimeout(() => e.forEach(x => x.classList.remove('shown')), 2400);
+}
+function startWave() { wave = { by: 'r', at: null }; $('waveBar').hidden = $('waveTip').hidden = false; $('game').classList.add('waving'); waveBy('r'); }
+function endWave() { waveAt(null); wave = null; $('waveBar').hidden = $('waveTip').hidden = true; $('game').classList.remove('waving'); }
+function waveBy(by) { wave.by = by; $('waveR').setAttribute('aria-pressed', by === 'r'); $('waveC').setAttribute('aria-pressed', by === 'c'); $('waveTip').textContent = tx.waveTip[by]; }
+const inWave = (e, h) => +e.dataset[wave.by] === h[wave.by === 'r' ? 0 : 1];
+function waveAt(h) { wave.at = h; $('board').P.forEach(e => e.classList.toggle('pick', !!h && inWave(e, h))); }
+function fillWave(h) {
+  const cells = $('board').P.filter(e => inWave(e, h)).map(e => [+e.dataset.r, +e.dataset.c]);
+  const todo = cells.filter(([r, c]) => bit(L.sol[r], c) ? st[r][c] !== 1 : st[r][c] < 2);
+  if (!todo.length) { waveAt(null); $('waveTip').textContent = tx.waveFull; return; }
+  spend('wave'); endWave();
+  for (const [r, c] of todo) st[r][c] = bit(L.sol[r], c) ? 1 : 2;
+  if (set.auto) for (const [r, c] of todo) if (st[r][c] === 1) autoCross(r, c);
+  undo = []; update(); buzz([15, 40, 15]);
+  todo.forEach(([r, c], i) => setTimeout(() => { if (L && !$('game').hidden) fx(r, c, 'hint', 1200); }, i * 70));
+  if (won()) win();
+}
+$('waveR').onclick = () => waveBy('r'); $('waveC').onclick = () => waveBy('c'); $('waveNo').onclick = endWave;
+
+// ---------- Pubs ----------
+// ADS passera à true quand AdMob sera branché. En attendant : simulées dans la version web de test,
+// offertes dans l'appli d'essai. Deux emplacements : une aide vide, et entre deux grilles,
+// quand le joueur a joué AD_GAP secondes depuis la dernière (environ deux grilles dures).
+const ADS = false, AD_GAP = 300, AD_FROM = 15;
+function showAd(then) {
+  if (APP || !set.ads) return then();
+  let left = 3; $('sheet').hidden = true;
+  sheet(tx.adT, `<p>${tx.adB}</p>`, [[left + '…', 'big', then]]);
+  const b = $('sheetA').firstChild; b.disabled = true;
+  const t = setInterval(() => { b.textContent = --left > 0 ? left + '…' : tx.close; if (left <= 0) { b.disabled = false; clearInterval(t); } }, 1000);
+}
+function earn(k, then) { showAd(() => { bag[k]++; bag.played = 0; saveBag(); update(); then(); }); }
+function refill(k) {
+  const ad = ADS || !APP;
+  sheet(tx.empty[k], `<p>${ad ? tx.emptyAd : tx.emptyFree}</p>`, [[ad ? tx.watch : tx.take, 'big', () => earn(k, drawAids)], [tx.noThanks, 'soft']]);
+}
+// Entre deux grilles seulement, jamais pendant une partie ni dans les premiers niveaux.
+function count() { bag.played += Math.min(Math.round((Date.now() - tp) / 1000), 600); tp = Date.now(); saveBag(); }
+function pause(then) {
+  if (testing || L.id < AD_FROM || bag.played < AD_GAP || (APP && !ADS)) return then();
+  bag.played = 0; saveBag(); showAd(then);
+}
+
+// L'Astuce : colorie une case que l'on peut déduire.
+function useHint() {
   const { n, m } = L, g = range(n * m).map(i => {
     const r = Math.floor(i / m), c = i % m, [y, x] = reflOf(L, r, c);
     return st[r][c] === 1 || bit(L.stars[y], x) ? 1 : st[r][c] === 3 || bit(L.blocked[y], x) || (st[r][c] === 2 && !bit(L.sol[r], c)) ? 2 : 0;
@@ -585,38 +691,48 @@ $('hintBtn').onclick = () => {
   }
   if (target < 0) target = g.findIndex((v, i) => bit(L.sol[Math.floor(i / m)], i % m) && open(i));
   if (target < 0) return;
-  hints--;
+  spend('hint');
   const r = Math.floor(target / m), c = target % m;
   st[r][c] = 1; if (set.auto) autoCross(r, c);
   update(); fx(r, c, 'hint', 1400); twin(r, c);
   if (won()) win();
-};
+}
 
 // ---------- Fin de partie ----------
 const PRAISE = [0.5, 0.8, 1.2, Infinity];
 function win() {
   over = true;
   const sec = Math.max(1, Math.round((Date.now() - t0) / 1000)), bd = $('board');
-  if (!testing) { done[L.id] = Math.max(done[L.id] || 0, hearts); saveDone(); }
+  const gains = [];
+  if (!testing) {
+    // Première réussite : une Astuce tous les 10 niveaux, et tous les 20 une autre aide, à tour de rôle.
+    if (!done[L.id] && L.id % 10 === 0) gains.push('hint');
+    if (!done[L.id] && L.id % 20 === 0) { const o = Object.keys(AIDS).slice(1).filter(isOpen); if (o.length) gains.push(o[bag.turn++ % o.length]); }
+    for (const k of gains) bag[k]++;
+    count();
+    done[L.id] = Math.max(done[L.id] || 0, hearts); saveDone();
+  }
   buzz([20, 40, 20]);
   [bd.P, bd.Q].forEach(a => a.forEach((e, i) => e.style.setProperty('--d', (Math.floor(i / L.m) + i % L.m) * 45 + 'ms')));
   bd.classList.add('win');
   const word = tx.praise[PRAISE.findIndex(k => sec / (8 + L.difficulty * 2.5) <= k)];
-  setTimeout(() => { if (!$('game').hidden) sheet(word, `<div class="stars">${range(3).map(i => `<svg class="${i < hearts ? 'on' : ''}" style="animation-delay:${i * 140}ms"><use href="#i-star"/></svg>`).join('')}</div><p>${tx.solved(sec)}</p>`,
-    [...(!testing || idx < TESTS.length - 1 ? [[testing ? 'Essai suivant' : tx.next, 'big', () => startLevel(idx + 1, testing)]] : []), back()]); }, 1000);
+  setTimeout(() => { if (!$('game').hidden) sheet(word, `<div class="stars">${range(3).map(i => `<svg class="${i < hearts ? 'on' : ''}" style="animation-delay:${i * 140}ms"><use href="#i-star"/></svg>`).join('')}</div><p>${tx.solved(sec)}</p>${gains.length ? `<div class="gain">${gains.map(k => `<span>${use(AIDS[k].icon)}+1 ${tx.aidName[k]}</span>`).join('')}</div>` : ''}`,
+    [...(!testing || idx < TESTS.length - 1 ? [[testing ? 'Essai suivant' : tx.next, 'big', () => pause(() => startLevel(idx + 1, testing))]] : []), back()]); }, 1000);
 }
 const back = () => testing ? ['Tous les essais', 'soft', () => show('tests')] : [tx.all, 'soft', () => show('levels')];
 function lose() {
-  over = true;
-  setTimeout(() => sheet(tx.noLives[0], `<p>${tx.noLives[1]}</p>`,
-    [[tx.retry, 'big', () => startLevel(idx, testing)], back()]), 700);
+  over = true; teach = null;
+  count();
+  const free = APP && !ADS, buoy = isOpen('buoy') ? [stock('buoy') ? [tx.useBuoy(stock('buoy')), 'big', useBuoy] : [free ? tx.freeBuoy : tx.adBuoy, 'big', () => earn('buoy', useBuoy)]] : [];
+  setTimeout(() => sheet(tx.noLives[0], `<p>${buoy.length ? tx.keepGrid : tx.noLives[1]}</p>`,
+    [...buoy, [tx.retry, buoy.length ? 'soft' : 'big', () => pause(() => startLevel(idx, testing))], back()]), 700);
 }
 
 // ---------- Réglages ----------
 function settings() {
   const o = k => `<label><input type="checkbox" data-o="${k}" ${set[k] ? 'checked' : ''}>${tx.opt[k]}</label>`;
   const langs = [['', tx.auto], ...Object.entries(TEXTES).map(([k, t]) => [k, t.nom])];
-  sheet(tx.settings, '<div class="setl">' + o('both') + o('auto') + o('vib') + (APP ? '' : o('all')) +
+  sheet(tx.settings, '<div class="setl">' + o('both') + o('auto') + o('vib') + (APP ? '' : o('all') + o('inf') + o('ads')) +
     `<label class="pickl">${tx.langue}<select data-o="lang">${langs.map(([k, n]) => `<option value="${k}" ${(set.lang || '') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`, [[tx.close, 'big', () => {
     if (!$('game').hidden) { build($('board'), L, set.theme, { both: set.both }); update(); layout(); }
     if (!$('levels').hidden) drawLevels();
