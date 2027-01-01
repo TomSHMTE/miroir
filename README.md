@@ -24,7 +24,7 @@ Le jeu suit la langue du téléphone (français ou anglais, l'anglais servant po
 ## Écrans cachés
 
 - https://tomshmte.github.io/miroir/?essais : mécaniques difficiles à valider (grand miroir, courant, collées/séparées, tout à la fois).
-- https://tomshmte.github.io/miroir/?choix : les 7 ambiances. `lac` est le style de base, les autres (`canal`, `etang`, `bois`, `encre`, `couleurs`, `contraste`) serviront de packs. Code : `www/themes.css` et `THEMES` dans `www/game.js`.
+- https://tomshmte.github.io/miroir/?choix : la boutique des 7 ambiances ; `?style=canal` (ou `etang`, `bois`, `encre`, `couleurs`, `contraste`) en ouvre une directement. Code : `www/themes.css` et `THEMES` dans `www/game.js`.
 
 ## Affichage
 
@@ -54,9 +54,13 @@ Toutes les mesures (marge d'écran, espaces, arrondis, tailles de texte) sont en
 
 L'eau, la vitre et les étincelles sont dessinées par `www/effets.js` (canvas, 30 images par seconde, dessin allégé tout seul si le téléphone peine, arrêt complet hors du jeu et de l'accueil). Le jeu les appelle dans la partie « Les moments » de `www/game.js`. Une ligne ou une colonne réussie est fêtée une seule fois, jamais si son chiffre est caché : cela donnerait sa valeur. Si le téléphone demande moins d'animations, tout reste immobile.
 
-## Étoiles
+## Étoiles et ambiances
 
-Le total (`starSum()` dans `www/game.js`) additionne la meilleure réussite de chaque niveau, gardée dans `mirodoku-fait` : rejouer ne rapporte que si on fait mieux. Il s'affiche à l'accueil, dans la liste des niveaux et après chaque victoire. Si une boutique arrive, garder à part les étoiles dépensées et laisser ce total intact.
+Chaque niveau rapporte sa meilleure réussite (`starSum()`, gardée dans `mirodoku-fait`) : rejouer ne rapporte que si on fait mieux. Les étoiles dépensées sont comptées à part (`mirodoku-ambiances`), et les compteurs montrent ce qu'il reste (`purse()`).
+
+La boutique (écran `#style`) débloque les ambiances avec ces étoiles. Les prix sont dans `THEMES` (`cost`), en haut de `www/game.js` : Lac au matin et Contraste fort sont offerts (le second sert à bien voir, il doit le rester), puis 40, 80, 120, 180 et 250. Une ambiance se compose d'une ligne dans `THEMES`, d'un bloc dans `www/themes.css`, d'un paysage `w-xxx` dans `www/index.html` et de ses mots dans `www/textes.js`.
+
+Dans l'appli Android, `Fond.java` peint la fenêtre derrière le jeu aux couleurs de l'écran, pour les téléphones où le jeu s'arrête aux barres du système.
 
 ## Aides et pubs
 

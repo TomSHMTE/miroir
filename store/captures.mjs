@@ -11,6 +11,7 @@ const VUES = [
   { n: 240, part: 0.5, fr: 'Un miroir couché\nou debout', en: 'A mirror lying down\nor standing up', bg: ['#ff8260', '#ee5a35'], ink: '#fff' },
   { list: true, fr: '1000 niveaux,\npuis une suite sans fin', en: '1000 levels,\nthen it never ends', bg: ['#1b5c9a', '#0f4078'], ink: '#fff' },
   { n: 321, part: 0.4, aids: true, fr: 'Quatre aides\nquand ça coince', en: 'Four kinds of help\nwhen you get stuck', bg: ['#c3e0f8', '#9fcaf0'], ink: '#143a63' },
+  { mood: true, fr: 'Gagne des étoiles,\nchange d\'ambiance', en: 'Earn stars,\nunlock new moods', bg: ['#4c3c80', '#2f2563'], ink: '#fff' },
   { n: 610, part: 0.5, fr: 'De vrais défis\npour les acharnés', en: 'Real challenges\nfor puzzle lovers', bg: ['#ff8260', '#ee5a35'], ink: '#fff' },
 ];
 const b = await chromium.launch();
@@ -24,7 +25,7 @@ for (const lg of ['fr', 'en']) {
       localStorage.setItem('mirodoku-fait', JSON.stringify(Object.fromEntries([...Array(n)].map((_, k) => [k + 1, 3 - (k * 7 % 5 === 0)]))));
     }, (v.n || 138) - 1);
     await p.goto('http://localhost:8767/'); await p.waitForTimeout(300);
-    if (v.list) { await p.tap('#levelsBtn'); await p.waitForTimeout(500); } else {
+    if (v.mood) { await p.evaluate(() => localStorage.setItem('mirodoku-ambiances', JSON.stringify({ own: { etang: 1, canal: 1, bois: 1 }, spent: 240 }))); await p.reload(); await p.waitForTimeout(300); await p.tap('#moodBtn'); await p.waitForTimeout(900); } else if (v.list) { await p.tap('#levelsBtn'); await p.waitForTimeout(500); } else {
       await p.tap('#playBtn'); await p.waitForTimeout(400);
       const l = L[v.n - 1], on = [], off = [];
       for (let r = 0; r < l.n; r++) for (let q = 0; q < l.m; q++) (l.sol[r] >> q & 1 ? on : off).push([r, q]);

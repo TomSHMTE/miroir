@@ -63,6 +63,15 @@ await tap('#aidBtn'); await wait(600); await tap('[data-aid="hint"]'); await wai
 for (let k = 0; k < 4 && !(await p.evaluate(() => document.getElementById('sheet').hidden)); k++) { sh('shell input keyevent 4'); await wait(400); }
 sh('shell input keyevent 4'); await wait(700); check(await vis('#levels'), 'retour : du jeu à la liste'); shot('6-niveaux');
 sh('shell input keyevent 4'); await wait(500); check(await vis('#home'), 'retour : de la liste à l\'accueil');
+// Boutique : une ambiance offerte s'applique, une ambiance payante montre ce qu'il manque.
+await tap('#moodBtn'); await wait(900); shot('6b-boutique');
+check(/Fond/.test(info.plugins), 'fond des barres relié');
+const choisir = async k => { await p.evaluate(k => document.querySelector(`[data-theme="${k}"]`).scrollIntoView({ block: 'center' }), k); await wait(300); await tap(`[data-theme="${k}"]`); await wait(700); };
+await choisir('etang'); check(await vis('.goal'), 'ambiance à débloquer : étoiles manquantes affichées');
+sh('shell input keyevent 4'); await wait(500); check(!(await vis('#sheet')) && await vis('#style'), 'retour : ferme la fenêtre, pas la boutique');
+await choisir('contraste'); check(await p.evaluate(() => document.documentElement.className) === 't-contraste', 'ambiance offerte appliquée');
+sh('shell input keyevent 4'); await wait(700); shot('6c-contraste'); check(await vis('#home'), 'retour : de la boutique à l\'accueil');
+await tap('#moodBtn'); await wait(700); await choisir('lac'); sh('shell input keyevent 4'); await wait(600);
 sh('shell input keyevent 4'); await wait(1500);
 check(!sh('shell dumpsys activity activities').toString().match(/ResumedActivity.*miroir/), 'retour : quitte le jeu');
 check(!errors.length, 'aucune erreur ' + errors.join(' | '));

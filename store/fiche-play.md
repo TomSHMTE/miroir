@@ -21,6 +21,7 @@ WHAT AWAITS YOU
 • New ideas chapter after chapter: lanterns, stars, obstacles, hidden numbers
 • A mirror lying down or standing up
 • Large cells and big numbers, easy to read and easy to tap
+• 7 moods to unlock with the stars you earn
 • Four kinds of help when you get stuck
 
 RELAXING
