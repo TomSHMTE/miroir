@@ -33,7 +33,13 @@ const status = +(sh('shell dumpsys window').toString().match(/type=statusBars fr
 const top = info.h * dpr > tall - 10 ? 0 : status;
 console.log('Écran', tall, 'jeu', Math.round(info.h * dpr), 'décalage', top);
 const tapAt = async (x, y) => { sh(`shell input tap ${Math.round(x * dpr)} ${Math.round(y * dpr + top)}`); await wait(140); };
-const mid = s => p.evaluate(s => { const b = document.querySelector(s)?.getBoundingClientRect(); return b && [b.x + b.width / 2, b.y + b.height / 2]; }, s);
+const mid = async s => { // le téléphone simulé est lent : on attend que l'élément soit affiché
+  for (let k = 0; ; k++) {
+    const m = await p.evaluate(s => { const b = document.querySelector(s)?.getBoundingClientRect(); return b?.width ? [b.x + b.width / 2, b.y + b.height / 2] : null; }, s);
+    if (m || k > 30) { if (!m) throw new Error('introuvable : ' + s); return m; }
+    await wait(300);
+  }
+};
 const tap = async s => tapAt(...await mid(s));
 const vis = s => p.evaluate(s => { const e = document.querySelector(s); return !!e && !!e.offsetParent; }, s);
 await tap('#settingsBtn'); await wait(500);
