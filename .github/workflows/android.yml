@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cas: [photo, toutesphoto, apercu, apercucarre, apercucanal, unecouche, cartecarree, toutesphoto2]
+        cas: [toutes-a, toutes-b, toutes-c, toutes-d, apercu-a, apercu-b, apercucanal-a, accueilbois-a, accueilbois-b, bois2jeu-a, bois2jeu-b]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }

@@ -65,6 +65,8 @@
   --bank:linear-gradient(var(--bd),#fbe9b0,#d9a640 52%,#b67f22 54%,#e7c069);--onland:#42240a;--onpool:#fff1d8;--clue:#ffedcc;
   --heart:#c3322b;--heartOff:rgba(66,36,10,.25);--badB:#ffdcd2;--badI:#ad1f16;--mark:rgba(255,225,180,.5);--twin:#ffe6b0;--star:#f3c95f;
   --lb:#fff4dc;--lc:#c98f2f}
+/* Pas de veines dans les vignettes : en tout petit, ce motif fait planter certaines puces graphiques (vu sur le téléphone simulé). */
+.mini>.t-bois{--land:linear-gradient(#e6b676,#d49b55)}
 .t-bois>.c{--rad:11px}
 .t-bois>.p{background:linear-gradient(rgba(60,28,5,.5),rgba(60,28,5,.16) 5px,transparent 11px),#a8713a;box-shadow:inset 0 -2px 0 rgba(255,225,175,.5);color:#ffe9c7}
 .t-bois>.p>i{background:linear-gradient(#45bb91,#2b9c76);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -5px 0 #177553,0 3px 4px rgba(60,28,5,.45)}
