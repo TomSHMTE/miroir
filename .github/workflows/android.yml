@@ -54,6 +54,20 @@ jobs:
           arch: x86_64
           profile: pixel_7
           disable-animations: true
+          # Le moteur par défaut (swiftshader_indirect) fait tomber le simulateur entier sur les écrans riches ; les autres tiennent.
+          emulator-options: -no-window -gpu lavapipe -no-snapshot -noaudio -no-boot-anim
+          script: node scripts/test-android.mjs
+      - name: Jouer sur un Android 14 au navigateur ancien (Chrome 113)
+        env: { OUT: sortie/ancien }
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          # Le moteur par défaut (swiftshader_indirect) fait tomber le simulateur entier sur les écrans riches ; les autres tiennent.
+          emulator-options: -no-window -gpu lavapipe -no-snapshot -noaudio -no-boot-anim
           script: node scripts/test-android.mjs
       # Les fichiers vont sur une branche à part, sans historique.
       - name: Déposer les fichiers

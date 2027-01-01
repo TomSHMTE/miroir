@@ -3,7 +3,7 @@
 import { _android } from 'playwright';
 import { execSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-const PKG = 'io.github.tomshmte.miroir', OUT = 'sortie';
+const PKG = 'io.github.tomshmte.miroir', OUT = process.env.OUT || 'sortie';
 mkdirSync(OUT, { recursive: true });
 const sh = c => execSync('adb ' + c, { maxBuffer: 1e8 }), wait = ms => new Promise(r => setTimeout(r, ms));
 const shot = n => writeFileSync(`${OUT}/${n}.png`, sh('exec-out screencap -p'));
@@ -72,6 +72,7 @@ const boutique = async () => { // le téléphone simulé est lent : on attend qu
 await boutique(); shot('6b-boutique');
 check(/Fond/.test(info.plugins), 'fond des barres relié');
 const choisir = async k => { await p.evaluate(k => document.querySelector(`[data-theme="${k}"]`).scrollIntoView({ block: 'center' }), k); await wait(300); await tap(`[data-theme="${k}"]`); await wait(700); };
+check(await p.evaluate(() => [...document.querySelectorAll('.opt .mini')].every(e => e.clientWidth > 120) && document.querySelector('.meter').clientWidth > 20), 'aperçus et jauges à leur taille');
 await choisir('etang'); check(await vis('.goal'), 'ambiance à débloquer : étoiles manquantes affichées');
 sh('shell input keyevent 4'); await wait(500); check(!(await vis('#sheet')) && await vis('#style'), 'retour : ferme la fenêtre, pas la boutique');
 await choisir('contraste'); check(await p.evaluate(() => document.documentElement.className) === 't-contraste', 'ambiance offerte appliquée');

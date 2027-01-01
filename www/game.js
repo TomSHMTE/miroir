@@ -321,7 +321,7 @@ function applyTheme() {
   $('homeWorld').className = 'world t-' + set.theme;
   const wet = T().mat === 'eau';
   // .amb : ce qui bouge dans le ciel, selon l'ambiance (étoiles, pétales…)
-  $('homeWorld').innerHTML = `<div class="land">${range(8).map(i => `<i class="amb" style="--i:${i}"></i>`).join('')}<h1 class="logo">Mirodoku</h1>${v}</div><div class="pool">${wet ? '' : v}</div>`;
+  $('homeWorld').innerHTML = `<div class="land">${range(8).map(i => `<i class="amb" style="--i:${i};--x:${5 + i * 37 % 89}%;--y:${5 + i * 23 % 52}%"></i>`).join('')}<h1 class="logo">Mirodoku</h1>${v}</div><div class="pool">${wet ? '' : v}</div>`;
   if (T().mat === 'vitre') water($('homeWorld'), set.theme, { co: 1 });
   if (wet) {
     // Le paysage reflété est dessiné dans l'eau : on lui passe les dessins de la page.

@@ -103,7 +103,7 @@ h1,h2,h3,.big,.soft,.ttl,.k,.c b,.dock,summary,.dot,.aid b,.aid em,.gain{font-fa
 
 /* Boutique des ambiances */
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:var(--g)}
-.opt{position:relative;border-radius:var(--r3);background:var(--card);color:var(--ink);overflow:hidden;text-align:left;box-shadow:0 0 0 1px var(--edge);display:flex;flex-direction:column;justify-content:flex-start}
+.opt{position:relative;border-radius:var(--r3);background:var(--card);color:var(--ink);overflow:hidden;text-align:left;box-shadow:0 0 0 1px var(--edge);display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch} /* stretch : les vieux navigateurs alignent à gauche dans un bouton */
 .opt .mini{position:relative;height:172px;overflow:hidden;display:block;flex:none}
 .opt .mini *{animation:none!important;transition:none!important}
 .opt strong{display:block;font:600 var(--t2)/1.200 var(--title);padding:var(--s3) var(--s3) 0}

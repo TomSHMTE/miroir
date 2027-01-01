@@ -17,12 +17,12 @@ const Effets = (() => {
     let alive = false;
     if (ms - lastDraw >= step) {
       const a = performance.now();
-      for (const p of pools) if (!p.still && draw(p)) alive = true;
+      for (const p of pools) if (draw(p)) alive = true;
       // Téléphone lent : dessin moins fin, puis moins d'images par seconde.
       cost += (min(performance.now() - a, 16) - cost) * 0.03;
       if (cost > 7) { cost = 0; if (sharp > 1) sharp = 1; else step = 48; }
       lastDraw = ms;
-    } else alive = [...pools].some(p => !p.still && p.cv.clientWidth);
+    } else alive = [...pools].some(p => p.cv.clientWidth);
     for (const p of pools) if (p.rings.length && rings(p)) alive = true;
     if (bits.length || later.length) { fly((ms - lastStep) / 1000); alive = true; }
     lastStep = ms;
@@ -39,18 +39,29 @@ const Effets = (() => {
   function eau(pool, o = {}) {
     pool.querySelectorAll(':scope>canvas').forEach(e => e.remove());
     for (const p of pools) if (p.pool === pool) pools.delete(p);
+    pool.style.backgroundImage = '';
     if (!o.rgb) return null;
+    if (o.still) return photo(pool, o);
     const cv = document.createElement('canvas'); cv.className = 'eau'; cv.setAttribute('aria-hidden', 'true');
     pool.append(cv);
     const p = { ...o, pool, cv, c: cv.getContext('2d'), rings: [], avoid: [] };
     pools.add(p);
-    if (o.still || calm.matches) requestAnimationFrame(() => draw(p));
+    if (calm.matches) requestAnimationFrame(() => draw(p));
     wake();
     return p;
   }
 
-  function draw(p) {
-    const { cv, c } = p, w = cv.clientWidth, h = cv.clientHeight;
+  // Une image fixe de l'eau, posée en fond : rien à animer, rien à garder en mémoire graphique.
+  function photo(pool, o) {
+    const cv = document.createElement('canvas'), w = pool.clientWidth, h = pool.clientHeight; if (!w || !h) return null;
+    draw({ ...o, cv, c: cv.getContext('2d'), rings: [], avoid: [] }, w, h);
+    pool.style.backgroundImage = `url(${cv.toDataURL()}), ${getComputedStyle(pool).backgroundImage}`;
+    pool.style.backgroundSize = '100% 100%';
+    return null;
+  }
+
+  function draw(p, w = p.cv.clientWidth, h = p.cv.clientHeight) {
+    const { cv, c } = p;
     if (!w || !h) return false;
     const k = min(devicePixelRatio || 1, sharp), W = Math.round(w * k), H = Math.round(h * k);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
