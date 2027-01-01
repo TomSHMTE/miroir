@@ -260,7 +260,7 @@ function water(sc, theme, l, o = {}) {
 
 // ---------- Aperçus ----------
 const SAMPLE = { co: 1, n: 3, m: 4, flip: 0, rows: [2, 3, 2], cols: [2, 1, 2, 2], blocked: [0b1001, 0, 0b0100], stars: [0, 0b1000, 0], numbers: [{ r: 0, c: 3, k: 2 }], st: [[2, 1, 1, 0], [1, 0, 0, 1], [1, 0, 0, 0]] };
-function mini(el, theme, l = SAMPLE) {
+function mini(el, theme, l = SAMPLE, still = false) {
   el.innerHTML = '<span class="sc"><span class="land"></span><span class="pool"></span><span class="bank"></span></span><span class="bd"></span>';
   const [sc, bd] = el.children;
   sc.className = `sc t-${theme} ${l.co ? 'co' : 'de'}`;
@@ -268,7 +268,7 @@ function mini(el, theme, l = SAMPLE) {
   paint(bd, l, l.st);
   const W = el.clientWidth || 170, H = el.clientHeight || 176;
   fit(bd, sc, l, { x: 8, y: 8, w: W - 16, h: H - 16 }, { K: 24, B: 6, M: 28, gap: 3, edge: 3, max: 46 });
-  water(sc, theme, l, { small: true });
+  water(sc, theme, l, { small: true, still });
 }
 // Une case seule, pour les règles et la barre d'outils.
 function swatch(kind) {
@@ -349,7 +349,7 @@ function drawStyle() {
       : can ? `<span class="st can"><b>${use('i-star')}${t.cost}</b></span>` : `<span class="st far">${meter(n, t.cost)}<span>${use('i-star')}${n} / ${t.cost}</span></span>`;
     return `<button class="opt" data-theme="${k}" aria-pressed="${on}" aria-label="${esc(tx.themes[k].name)}, ${on ? tx.moodOn : mine ? tx.moodPick : tx.stars(t.cost)}"><span class="mini"></span>${mine ? '' : `<span class="lk">${use('i-lock')}</span>`}<strong>${esc(tx.themes[k].name)}</strong>${state}</button>`;
   }).join('') + `<div class="opt soon"><strong>${tx.soonT}</strong><small>${tx.soon}</small></div>`;
-  document.querySelectorAll('#cThemes .opt[data-theme]').forEach(b => mini(b.querySelector('.mini'), b.dataset.theme));
+  document.querySelectorAll('#cThemes .opt[data-theme]').forEach(b => mini(b.querySelector('.mini'), b.dataset.theme, SAMPLE, true)); // fixes : sept plateaux animés pèseraient trop
   drawSum();
 }
 const meter = (n, max) => `<span class="meter"><i style="width:${Math.min(100, n / max * 100).toFixed(0)}%"></i></span>`;
