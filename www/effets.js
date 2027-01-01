@@ -23,6 +23,7 @@ const Effets = (() => {
       if (cost > 7) { cost = 0; if (sharp > 1) sharp = 1; else step = 48; }
       lastDraw = ms;
     } else alive = [...pools].some(p => !p.still && p.cv.clientWidth);
+    for (const p of pools) if (p.rings.length && rings(p)) alive = true;
     if (bits.length || later.length) { fly((ms - lastStep) / 1000); alive = true; }
     lastStep = ms;
     if (alive) raf = requestAnimationFrame(tick);
@@ -36,7 +37,7 @@ const Effets = (() => {
   // pool : l'élément à remplir. o.up : la ligne du miroir est en bas. o.glass : une vitre.
   // o.rgb : couleur de la lumière. o.tint : celle des vagues. o.view : dessin à refléter. o.still : une seule image.
   function eau(pool, o = {}) {
-    pool.querySelector(':scope>canvas')?.remove();
+    pool.querySelectorAll(':scope>canvas').forEach(e => e.remove());
     for (const p of pools) if (p.pool === pool) pools.delete(p);
     if (!o.rgb) return null;
     const cv = document.createElement('canvas'); cv.className = 'eau'; cv.setAttribute('aria-hidden', 'true');
@@ -60,7 +61,6 @@ const Effets = (() => {
     if (p.view) reflect(p, w, h, t, k);
     swell(p, w, h, t);
     glints(p, w, h, t);
-    rings(p, h, t);
     return true;
   }
   const light = (p, a) => `rgba(${p.rgb},${a})`, tint = (p, a) => `rgba(${p.tint || p.rgb},${a})`;
@@ -109,17 +109,27 @@ const Effets = (() => {
   }
   function lens(c, x, y, l, e) { c.beginPath(); c.moveTo(x - l, y); c.quadraticCurveTo(x, y - e * 2, x + l, y); c.quadraticCurveTo(x, y + e * 2, x - l, y); c.fill(); }
 
-  // Les ronds dans l'eau, là où un reflet apparaît
-  function rings(p, h, t) {
-    const c = p.c; p.rings = p.rings.filter(r => t - r.t < 1.25);
-    for (const r of p.rings) for (const lag of [0, 0.2]) {
-      const u = (t - r.t - lag) / 1; if (u <= 0 || u >= 1) continue;
-      const e = 1 - (1 - u) ** 3, R = r.size * (0.35 + 0.95 * e);
-      c.strokeStyle = light(p, (0.62 * (1 - u) ** 1.4).toFixed(3)); c.lineWidth = 0.6 + 2.2 * (1 - u);
-      c.beginPath(); c.ellipse(r.x, p.up ? h - r.y : r.y, R, R * 0.62, 0, 0, TAU); c.stroke();
+  // Les ronds dans l'eau, là où un reflet apparaît. Ils ont leur propre calque, redessiné à chaque
+  // image de l'écran (60 ou 120 par seconde) : l'eau, plus lente, peut rester à 30.
+  const LIFE = 0.95, LAG = 0.2;
+  function rings(p) {
+    const t = now(); p.rings = p.rings.filter(r => t - r.t < LIFE + LAG);
+    if (!p.rings.length) { if (p.top) p.top.style.display = 'none'; return false; }
+    if (!p.top) { p.top = document.createElement('canvas'); p.top.className = 'eau'; p.top.setAttribute('aria-hidden', 'true'); p.cv.after(p.top); }
+    const c = p.top.getContext('2d'), k = min(devicePixelRatio || 1, 2), w = p.cv.clientWidth, h = p.cv.clientHeight, W = Math.round(w * k), H = Math.round(h * k);
+    p.top.style.display = 'block';
+    if (p.top.width !== W || p.top.height !== H) { p.top.width = W; p.top.height = H; }
+    c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, w, h);
+    for (const r of p.rings) for (const [lag, a] of [[0, 0.62], [LAG, 0.38]]) {
+      const u = (t - r.t - lag) / LIFE; if (u <= 0 || u >= 1) continue;
+      // Il part du bord du reflet, ralentit en douceur, et s'efface à mesure qu'il grandit.
+      const e = 1 - (1 - u) ** 2, grow = 0.44 + 0.3 * e;
+      c.strokeStyle = light(p, (a * min(1, u * 7) * (1 - e) ** 0.9).toFixed(3)); c.lineWidth = 2.2 - 1.5 * e;
+      c.beginPath(); c.ellipse(r.x, r.y, r.w * grow, r.h * grow, 0, 0, TAU); c.stroke();
     }
+    return true;
   }
-  function rond(p, x, y, size, wait = 0) { if (p && !p.glass && !calm.matches) p.rings.push({ x, y, size, t: now() + wait / 1000 }); }
+  function rond(p, x, y, w, h, wait = 0) { if (p && !p.glass && !calm.matches) { p.rings.push({ x, y, w, h, t: now() + wait / 1000 }); wake(); } }
 
   // Le paysage reflété : découpé en lamelles qui ondulent, de plus en plus vers le premier plan
   function reflect(p, w, h, t, k) {

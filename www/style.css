@@ -30,8 +30,8 @@ h1,h2,h3,.big,.soft,.ttl,.k,.c b,.dock,summary,.dot,.aid b,.aid em,.gain{font-fa
 .screen{position:absolute;inset:0;display:flex;flex-direction:column;z-index:1;animation:seen .24s var(--out);transition:display .24s allow-discrete}
 .screen[hidden]{z-index:0;pointer-events:none}
 @keyframes seen{from{opacity:0}}
-#home .logo,#home .homebox{transition:opacity .1s}
-#home[hidden] .logo,#home[hidden] .homebox{opacity:0}
+#home .logo,#home .sum,#home .homebox{transition:opacity .1s}
+#home[hidden] .logo,#home[hidden] .sum,#home[hidden] .homebox{opacity:0}
 .page{background:var(--page)}
 .page>.scroll{animation:rise .3s var(--out)}
 @keyframes rise{from{translate:0 14px}}
@@ -56,6 +56,14 @@ h1,h2,h3,.big,.soft,.ttl,.k,.c b,.dock,summary,.dot,.aid b,.aid em,.gain{font-fa
 .world .land .view{bottom:0}
 .world .pool .view{top:0;transform:scaleY(-.82);transform-origin:center 50%;margin-top:-19px;opacity:.5}
 .logo{position:absolute;left:0;right:0;top:calc(var(--up) + clamp(20px,6vh,64px));margin:0;text-align:center;font-size:clamp(50px,16.500vw,84px);line-height:1;font-weight:700;color:var(--onland);letter-spacing:-.01em}
+/* Total des étoiles */
+.sum{display:flex;align-items:center;gap:6px;margin:0;font:600 var(--t4)/1 var(--title)}
+.sum svg{width:26px;height:26px;color:var(--gold)}
+.sum b{font-weight:600}
+#home .sum{position:absolute;left:0;right:0;justify-content:center;top:calc(var(--up) + clamp(20px,6vh,64px) + clamp(50px,16.500vw,84px) + 14px);color:var(--onland)}
+.bar .sum{padding-right:var(--s2);font-size:var(--t3)}
+.bar .sum svg{width:22px;height:22px}
+.sum .hop{animation:pop .4s var(--out)}
 .homebox{position:absolute;left:0;right:0;bottom:0;display:grid;gap:var(--g);padding:0 var(--s6) calc(var(--low) + var(--s6));max-width:460px;margin:0 auto}
 
 /* ---------- Barres du haut ---------- */
@@ -156,7 +164,8 @@ h1,h2,h3,.big,.soft,.ttl,.k,.c b,.dock,summary,.dot,.aid b,.aid em,.gain{font-fa
 .q::after{content:"";position:absolute;inset:0;margin:auto;width:9px;height:9px;border-radius:5px;background:var(--mark);opacity:0;scale:0;transition:opacity .15s var(--td,0s),scale .25s var(--td,0s) var(--spring)}
 .q.xx::after{opacity:1;scale:1}
 .q.no::after,.q.lamp::after{display:none}
-.q.twin{box-shadow:0 0 0 3px var(--twin)!important}
+.q{transition:box-shadow .3s}
+.q.twin{box-shadow:0 0 0 3px var(--twin)!important;transition-duration:.06s}
 .q>.st{inset:0;margin:auto;width:min(80%,40px);height:min(86%,40px);color:var(--star);transition:color .3s}
 /* Chiffres de présence : nus, posés dans le reflet, là où on n'écrit pas */
 .k{--ti:var(--clue);display:grid;place-items:center;font-weight:700;font-size:var(--fc);line-height:1;color:var(--ti);position:relative}
@@ -241,6 +250,7 @@ h1,h2,h3,.big,.soft,.ttl,.k,.c b,.dock,summary,.dot,.aid b,.aid em,.gain{font-fa
 .gain span{display:flex;align-items:center;gap:var(--s2);height:44px;padding:0 var(--s4) 0 var(--s3);border-radius:22px;background:var(--page);--gap:var(--page);font-size:var(--t2);font-weight:600;animation:pin .4s .5s var(--spring) backwards}
 .gain span+span{animation-delay:.62s}
 .gain svg{width:26px;height:26px;color:var(--accent2)}
+.gain .sum svg{color:var(--gold)}
 .lives{background:var(--land)}
 .lives div{height:100%;display:flex;align-items:center;justify-content:center;gap:var(--s3)}
 .lives svg{width:64px;height:64px;color:var(--heart)}

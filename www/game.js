@@ -41,6 +41,13 @@ const keep = () => store.set(SET, set);
 keep();
 const done = store.get('mirodoku-fait') || {}; // étoiles gagnées par niveau
 const saveDone = () => store.set('mirodoku-fait', done);
+// Total des étoiles : la meilleure réussite de chaque niveau. Les rejouer ne compte que si on fait mieux.
+const starSum = () => Object.values(done).reduce((a, b) => a + b, 0);
+const sumHtml = n => `${use('i-star')}<b>${n.toLocaleString(lang)}</b>`;
+function drawSum() {
+  const n = starSum();
+  document.querySelectorAll('[data-sum]').forEach(e => { e.hidden = !n; e.innerHTML = sumHtml(n); e.setAttribute('aria-label', tx.stars(n)); });
+}
 const buzz = ms => { if (set.vib) try { navigator.vibrate?.(ms); } catch (e) {} };
 const T = () => THEMES[set.theme];
 
@@ -163,7 +170,7 @@ function build(bd, l, theme, { mini = false, both = false } = {}) {
       const lamp = l.numbers.find(x => x.r === r && x.c === c), no = bit(l.blocked[r], c) && !lamp, star = bit(l.stars[r], c);
       const d = l.shift?.[co ? r : c] || 0, slide = d ? (co ? `--dx:${-100 * d}%;` : `--dy:${-100 * d}%;`) : '';
       h += `<div class="c q ${lamp ? 'lamp' : no ? 'no' : ''} ${d ? 'cur' : ''}" style="${slide}${at('q', r, c)};${hue(r, c)};--n:${(r * 3 + c * 5) % 7}" aria-hidden="true">` +
-        (lamp ? use(t.lamp) + `<b>${lamp.k}</b>` : no ? use(t.no[side], 'no') : `<i>${refArt(r, c)}</i>${star ? use('i-star', 'st') : ''}`) + '</div>';
+        (lamp ? use(t.lamp) + `<b>${lamp.k}</b>` : no ? use(t.no[side] + (t.no[side] === 'a-crack' ? ['', 1, 2][(r * 2 + c) % 3] : ''), 'no') : `<i>${refArt(r, c)}</i>${star ? use('i-star', 'st') : ''}`) + '</div>';
     }
   }
   bd.className = `bd t-${theme} ${co ? 'co' : 'de'} ${l.flip ? 'fl' : ''}`;
@@ -312,6 +319,7 @@ function applyTheme() {
   $('toolName').textContent = W().verb;
 }
 function homeLabel() {
+  drawSum();
   $('playBtn').textContent = LEVELS.length && Object.keys(done).length ? tx.playN(nextLevel() + 1) : tx.play;
 }
 
@@ -352,6 +360,7 @@ async function drawLevels() {
   if (!LEVELS.length) { $('chapters').innerHTML = `<p>${tx.noLevels}</p>`; return; }
   await readyEndless().catch(() => {});
   // Le pack, puis les chapitres sans fin : on montre toujours celui qui vient.
+  drawSum();
   const cur = nextLevel(), last = Math.max(...Object.keys(done).map(Number), cur + 1);
   const total = about ? Math.max(LEVELS.length / CHAP + 1, Math.floor((last - 1) / CHAP) + 2) : LEVELS.length / CHAP;
   const info = i => LEVELS[i] || about(i + 1);
@@ -520,7 +529,7 @@ function sparkle(e, o = {}) {
 function ring(r, c, wait = 0) {
   if (!pool) return;
   const b = refl(r, c).getBoundingClientRect(), o = pool.cv.getBoundingClientRect();
-  Effets.rond(pool, b.x - o.x + b.width / 2, b.y - o.y + b.height / 2, Math.max(b.width, b.height) * 0.8, 120 + wait);
+  Effets.rond(pool, b.x - o.x + b.width / 2, b.y - o.y + b.height / 2, b.width, b.height, 90 + wait);
 }
 // Les cases apparaissent en partant de la ligne du miroir.
 function enter() {
@@ -550,7 +559,8 @@ function cheer(r0, c0) {
     for (const [r, c] of cells) {
       const d = 60 + (Math.abs(r - r0) + Math.abs(c - c0)) * 55, p = cell(r, c), q = refl(r, c); end = Math.max(end, d);
       for (const e of [p, q]) { e.style.setProperty('--dd', d + 'ms'); pulse(e, 'done', d + 560); }
-      sparkle(p, { n: 6, edge: 1, v: 75, s: 6.5, wait: d + 90 }); ring(r, c, d);
+      sparkle(p, { n: 6, edge: 1, v: 75, s: 6.5, wait: d + 90 });
+      if (r !== r0 || c !== c0) ring(r, c, d); // la case jouée a déjà le sien
     }
     const num = $('board').K.find(e => e.dataset.k === k && !e.classList.contains('onland'));
     num.style.setProperty('--dd', end + 90 + 'ms'); pulse(num, 'done', end + 750);
@@ -788,7 +798,7 @@ const PRAISE = [0.5, 0.8, 1.2, Infinity];
 function win() {
   over = true;
   const sec = Math.max(1, Math.round((Date.now() - t0) / 1000)), bd = $('board');
-  const gains = [];
+  const gains = [], had = starSum();
   if (!testing) {
     // Première réussite : une Astuce tous les 10 niveaux, et tous les 20 une autre aide, à tour de rôle.
     if (!done[L.id] && L.id % 10 === 0) gains.push('hint');
@@ -808,9 +818,13 @@ function win() {
   });
   st.forEach((row, r) => row.forEach((v, c) => { if (v === 1) ring(r, c, (r + c) * 45 + 80); }));
   const word = tx.praise[PRAISE.findIndex(k => sec / (8 + L.difficulty * 2.5) <= k)];
-  setTimeout(() => { if (!$('game').hidden) sheet(word, `<div class="stars">${range(3).map(i => `<span>${use('i-star')}${i < hearts ? `<svg class="on" style="animation-delay:${180 + i * 150}ms" aria-hidden="true"><use href="#i-star"/></svg>` : ''}</span>`).join('')}</div><p>${tx.solved(sec)}</p>${gains.length ? `<div class="gain">${gains.map(k => `<span>${use(AIDS[k].icon)}+1 ${tx.aidName[k]}</span>`).join('')}</div>` : ''}`,
+  setTimeout(() => { if (!$('game').hidden) sheet(word, `<div class="stars">${range(3).map(i => `<span>${use('i-star')}${i < hearts ? `<svg class="on" style="animation-delay:${180 + i * 150}ms" aria-hidden="true"><use href="#i-star"/></svg>` : ''}</span>`).join('')}</div><p>${tx.solved(sec)}</p>${testing ? '' : `<div class="gain"><span class="sum" id="winSum" aria-label="${tx.stars(starSum())}">${sumHtml(had)}</span>${gains.map(k => `<span>${use(AIDS[k].icon)}+1 ${tx.aidName[k]}</span>`).join('')}</div>`}`,
     [...(!testing || idx < TESTS.length - 1 ? [[testing ? 'Essai suivant' : tx.next, 'big', () => pause(() => startLevel(idx + 1, testing))]] : []), back()]);
-    if (!$('sheet').hidden) [...document.querySelectorAll('.stars .on')].forEach((e, i) => sparkle(e.parentNode, { n: 6, v: 120, s: 7, wait: 360 + i * 150 })); }, 1000);
+    if (!$('sheet').hidden) [...document.querySelectorAll('.stars .on')].forEach((e, i) => sparkle(e.parentNode, { n: 6, v: 120, s: 7, wait: 360 + i * 150 }));
+    // Le total monte, une étoile après l'autre.
+    const box = $('winSum');
+    for (let k = had + 1; box && k <= starSum(); k++) setTimeout(() => { box.innerHTML = sumHtml(k); pulse(box.firstChild, 'hop', 400); buzz(8); }, 950 + (k - had) * 170);
+  }, 1000);
 }
 const back = () => testing ? ['Tous les essais', 'soft', () => show('tests')] : [tx.all, 'soft', () => show('levels')];
 function lose() {

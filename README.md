@@ -54,6 +54,10 @@ Toutes les mesures (marge d'écran, espaces, arrondis, tailles de texte) sont en
 
 L'eau, la vitre et les étincelles sont dessinées par `www/effets.js` (canvas, 30 images par seconde, dessin allégé tout seul si le téléphone peine, arrêt complet hors du jeu et de l'accueil). Le jeu les appelle dans la partie « Les moments » de `www/game.js`. Une ligne ou une colonne réussie est fêtée une seule fois, jamais si son chiffre est caché : cela donnerait sa valeur. Si le téléphone demande moins d'animations, tout reste immobile.
 
+## Étoiles
+
+Le total (`starSum()` dans `www/game.js`) additionne la meilleure réussite de chaque niveau, gardée dans `mirodoku-fait` : rejouer ne rapporte que si on fait mieux. Il s'affiche à l'accueil, dans la liste des niveaux et après chaque victoire. Si une boutique arrive, garder à part les étoiles dépensées et laisser ce total intact.
+
 ## Aides et pubs
 
 Stock commun à tous les niveaux (`AIDS` et `bag` dans `www/game.js`) : Astuce (3 au départ), Bouée au niveau 20, Vague au 60, Éclaircie au 210. À chaque déblocage : une démo et une utilisation offerte. Première réussite d'un niveau multiple de 10 : une Astuce ; multiple de 20 : en plus, une autre aide, à tour de rôle.
