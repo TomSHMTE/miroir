@@ -135,12 +135,12 @@
 
 /* Lanternes : elles s'illuminent quand leur compte est bon */
 .q.lamp>b{color:#3a2410}
-.t-canal>.q.lamp.ok,.t-lac>.q.lamp.ok,.t-etang>.q.lamp.ok{--lb:#ffd04f;--lc:#c2541d;filter:drop-shadow(0 0 7px rgba(255,215,90,.9))}
+.t-canal>.q.lamp.ok,.t-lac>.q.lamp.ok,.t-etang>.q.lamp.ok{--lb:#ffd04f;--lc:#c2541d;box-shadow:0 0 13px 1px rgba(255,208,80,.75)}
 .t-bois>.q.lamp.ok{--lb:#f2c14c;--lc:#fff1c9}
 .t-encre>.q.lamp>b{color:#c8351a}
 .t-encre>.q.lamp.ok{--lb:#ef5a3c}.t-encre>.q.lamp.ok>b{color:#fff}
 .t-couleurs>.q.lamp>b{color:#3f3650}
-.t-couleurs>.q.lamp.ok{--lb:#ffd04f;--lc:#fff;filter:drop-shadow(0 0 7px rgba(255,215,90,.8))}
+.t-couleurs>.q.lamp.ok{--lb:#ffd04f;--lc:#fff;box-shadow:0 0 13px 1px rgba(255,208,80,.7)}
 .t-contraste>.q.lamp.ok{--lb:#ffe600;--lc:#ffe600}
 /* Étoiles couvertes */
 .t-canal>.q.on>.st,.t-lac>.q.on>.st,.t-etang>.q.on>.st,.t-bois>.q.on>.st{color:#fff}

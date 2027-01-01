@@ -297,16 +297,12 @@ function show(id) {
   Effets.wake();
 }
 // Barres du téléphone, en haut et en bas : de la couleur de l'écran qu'elles touchent, avec des icônes qui ressortent.
-const probe = document.body.appendChild(document.createElement('i'));
-probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px)';
 function bars(id) {
   const css = getComputedStyle(document.documentElement), ends = v => { const m = css.getPropertyValue(v).match(/#[0-9a-f]{3,6}\b/gi).map(x => x.length < 7 ? '#' + [...x.slice(1)].map(y => y + y).join('') : x); return [m[0], m.at(-1)]; };
   const land = ends('--land'), deep = ends('--pool'), flat = ends(id === 'game' ? '--land1' : '--page');
   const [haut, bas] = id === 'home' ? [land[0], deep[1]] : id !== 'game' || !L.co ? flat : L.flip ? [deep[0], land[1]] : [land[0], deep[1]];
-  const [x, y, z] = [1, 3, 5].map(i => parseInt(haut.slice(i, i + 2), 16)), dark = x * 0.3 + y * 0.59 + z * 0.11 < 140;
   document.querySelector('meta[name=theme-color]').content = haut;
-  native?.Fond?.peindre({ haut, bas }).catch(() => {});
-  native?.SystemBars?.setStyle({ style: dark && (native.Fond || probe.offsetHeight > 0) ? 'DARK' : 'LIGHT' }).catch(() => {});
+  native?.Fond?.peindre({ haut, bas }).catch(() => {}); // android/…/Fond.java
 }
 // Bouton retour d'Android : ferme la fenêtre, puis remonte d'un écran, puis quitte.
 function goBack() {

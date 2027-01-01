@@ -77,6 +77,10 @@ sh('shell input keyevent 4'); await wait(500); check(!(await vis('#sheet')) && a
 await choisir('contraste'); check(await p.evaluate(() => document.documentElement.className) === 't-contraste', 'ambiance offerte appliquée');
 sh('shell input keyevent 4'); await wait(700); shot('6c-contraste'); check(await vis('#home'), 'retour : de la boutique à l\'accueil');
 check(await p.evaluate(() => innerHeight) === info.h, 'le jeu reste hors des barres du système');
+{ // le bas de l'écran doit être de la couleur du bas du jeu (#2b2b2b dans cette ambiance)
+  const png = sh('exec-out screencap'), w = png.readUInt32LE(0), h = png.readUInt32LE(4), o = png.length - w * h * 4 + ((h - 30) * w + 40) * 4;
+  check(png[o] < 70 && png[o + 1] < 70 && png[o + 2] < 70, `barre du bas assortie (${[...png.subarray(o, o + 3)]})`);
+}
 await boutique(); await choisir('lac'); sh('shell input keyevent 4'); await wait(600);
 sh('shell input keyevent 4'); await wait(1500);
 check(!sh('shell dumpsys activity activities').toString().match(/ResumedActivity.*miroir/), 'retour : quitte le jeu');
