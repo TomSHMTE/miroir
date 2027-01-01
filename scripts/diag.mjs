@@ -19,14 +19,13 @@ try {
     await wait(1500); console.log(CAS, await p.evaluate(() => document.getElementById('game').className + ' ' + document.getElementById('gLevel').textContent));
     // on colorie quelques cases pour voir reflets et lanternes
     await p.evaluate(async () => { const L = (await (await fetch('levels.json')).json())[parseInt(document.getElementById('gLevel').textContent.match(/\d+/)[0]) - 1]; document.getElementById('toolF').click(); for (let r = 0; r < L.n; r++) for (let c = 0; c < L.m; c++) if (L.sol[r] >> c & 1 && r < L.n - 1) document.querySelector(`#board>.p[data-r="${r}"][data-c="${c}"]`).click(); });
-  } else await p.evaluate(cas => {
-    const s = document.createElement('style');
-    s.textContent = '.opt[data-theme]{display:none}.opt[data-theme="bois"]{display:flex}' + ({ sansplateau: '.opt .bd{visibility:hidden}', sansrefletgrad: '.t-bois>.q>i{background:#2c8f6e!important}', sansrive: '.opt .bank{display:none}' }[cas] || '');
+  } else await p.evaluate(async cas => {
+    const s = document.createElement('style'), toutes = cas.startsWith('toutes') || cas.startsWith('apercu');
+    s.textContent = (toutes ? '' : '.opt[data-theme]{display:none}.opt[data-theme="bois"]{display:flex}') + ({ apercucarre: '#sheetArt .mini{border-radius:0!important}', cartecarree: '.opt{border-radius:0!important}', unecouche: '.t-bois{--land:linear-gradient(#e6b676,#d49b55)!important}' }[cas] || '');
     document.head.append(s);
-    const dessin = { uni: [1, 0], rect: [0, 1], poly: [1, 1] }[cas];
-    if (cas === 'sanscanvas') Effets.eau = () => null;
-    if (dessin) Effets.eau = pool => { const cv = document.createElement('canvas'); cv.className = 'eau'; pool.append(cv); cv.width = 380; cv.height = 180; const c = cv.getContext('2d'); let f = 'rgba(255,205,150,.13)'; if (dessin[1]) { f = c.createLinearGradient(40, 0, 140, 0); f.addColorStop(0, 'rgba(255,205,150,.13)'); f.addColorStop(1, 'rgba(255,205,150,.07)'); } c.fillStyle = f; if (dessin[0]) { c.beginPath(); c.moveTo(110, 0); c.lineTo(210, 0); c.lineTo(126, 180); c.lineTo(26, 180); c.fill(); } else c.fillRect(40, 0, 100, 180); return null; };
+    if (['unecouche', 'cartecarree'].includes(cas)) { const eau = Effets.eau; Effets.eau = (a, b) => eau(a, { ...b, still: false }); }
     document.getElementById('moodBtn').click();
+    if (cas.startsWith('apercu')) { await new Promise(r => setTimeout(r, 1500)); document.querySelector(`[data-theme="${cas === 'apercucanal' ? 'canal' : 'bois'}"]`).click(); }
   }, CAS);
   for (let k = 1; k <= 5; k++) {
     await wait(3000);
