@@ -156,10 +156,10 @@
 
 /* ---------- L'accueil de chaque ambiance ---------- */
 /* Fenêtres du soir : des étoiles qui scintillent */
-.t-canal .amb{display:block;width:7px;height:7px;border-radius:50%;background:#fff3cf;left:calc(6% + mod(var(--i)*37,90)*1%);top:calc(6% + mod(var(--i)*23,50)*1%);scale:calc(.6 + mod(var(--i),3)*.2);animation:twinkle 2.800s calc(var(--i)*-.9s) ease-in-out infinite alternate}
+.t-canal .amb{display:block;width:7px;height:7px;border-radius:50%;background:#fff3cf;left:var(--x);top:var(--y);animation:twinkle 2.800s calc(var(--i)*-.9s) ease-in-out infinite alternate}
 @keyframes twinkle{from{opacity:.3}to{opacity:1}}
 /* Jardin d'eau : des pétales qui tombent jusqu'à l'eau */
-.t-etang .amb{display:block;width:13px;height:9px;border-radius:90% 20% 90% 20%;background:#f985ae;top:-14px;left:calc(5% + mod(var(--i)*29,88)*1%);opacity:.85;animation:fall 15s calc(var(--i)*-1.900s) linear infinite}
+.t-etang .amb{display:block;width:13px;height:9px;border-radius:90% 20% 90% 20%;background:#f985ae;top:-14px;left:var(--x);opacity:.85;animation:fall 15s calc(var(--i)*-1.900s) linear infinite}
 @keyframes fall{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(26px,13vh) rotate(150deg)}50%{transform:translate(-8px,27vh) rotate(260deg)}75%{transform:translate(22px,41vh) rotate(420deg)}100%{transform:translate(2px,56vh) rotate(560deg)}}
 /* Bois et jade : un filet de laiton à la place de la rive. Encre : le pli de la feuille. Arc-en-ciel : la ligne du miroir. */
 .world.t-bois::after,.world.t-encre::after,.world.t-couleurs::after{content:"";position:absolute;left:0;right:0;top:calc(50% - 3px);height:7px;background:var(--bank)}

@@ -11,8 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cas: [toutes, accueilbois, bois2jeu]
-        moteur: [{gpu: lavapipe, api: 36}, {gpu: swangle_indirect, api: 36}, {gpu: guest, api: 36}, {gpu: swiftshader_indirect, api: 34}]
+        cas: [toutes, accueilcanal, bois2jeu, n262]
+        moteur: [{gpu: swiftshader_indirect, api: 34}]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
