@@ -110,9 +110,12 @@ h1,h2,h3,.big,.soft,.ttl,.k,.c b,.dock,summary,.dot,.aid b,.aid em,.gain{font-fa
 .opt[aria-pressed=true]{box-shadow:0 0 0 4px var(--accent)}
 .opt .lk{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:17px;background:var(--card);color:var(--soft);display:grid;place-items:center;z-index:3}
 .opt .lk svg{width:20px;height:20px}
-.opt.soon{align-items:center;justify-content:center;text-align:center;background:none;box-shadow:none;border:2px dashed var(--edge);min-height:172px;padding:var(--s3)}
-.opt.soon strong{padding:0}
-.opt small{display:block;font-size:var(--t1);line-height:1.300;color:var(--soft);margin-top:var(--s1)}
+/* La dernière, seule sur sa ligne : image à gauche, texte à droite */
+.opt:last-child:nth-child(odd){grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto auto 1fr;column-gap:var(--s1)}
+.opt:last-child:nth-child(odd) .mini{grid-row:1/-1}
+.opt:last-child:nth-child(odd) strong{grid-row:2;padding-top:0}
+.opt:last-child:nth-child(odd) .st{grid-row:3}
+.st em{display:flex;align-items:center;height:28px;padding:0 12px;border-radius:14px;background:var(--page);font-style:normal}
 .st{display:flex;align-items:center;gap:6px;height:44px;padding:0 var(--s3) var(--s1);font:600 var(--t1)/1 var(--title);color:var(--soft)}
 .st svg{width:18px;height:18px}
 .st.on{color:var(--accent2)}

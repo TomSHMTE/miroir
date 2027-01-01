@@ -25,7 +25,7 @@ for (const lg of ['fr', 'en']) {
       localStorage.setItem('mirodoku-fait', JSON.stringify(Object.fromEntries([...Array(n)].map((_, k) => [k + 1, 3 - (k * 7 % 5 === 0)]))));
     }, (v.n || 138) - 1);
     await p.goto('http://localhost:8767/'); await p.waitForTimeout(300);
-    if (v.mood) { await p.evaluate(() => localStorage.setItem('mirodoku-ambiances', JSON.stringify({ own: { etang: 1, canal: 1, bois: 1 }, spent: 240 }))); await p.reload(); await p.waitForTimeout(300); await p.tap('#moodBtn'); await p.waitForTimeout(900); } else if (v.list) { await p.tap('#levelsBtn'); await p.waitForTimeout(500); } else {
+    if (v.mood) { await p.evaluate(() => localStorage.setItem('mirodoku-ambiances', JSON.stringify({ v: 2, own: { etang: 1 }, spent: 150 }))); await p.reload(); await p.waitForTimeout(300); await p.tap('#moodBtn'); await p.waitForTimeout(900); } else if (v.list) { await p.tap('#levelsBtn'); await p.waitForTimeout(500); } else {
       await p.tap('#playBtn'); await p.waitForTimeout(400);
       const l = L[v.n - 1], on = [], off = [];
       for (let r = 0; r < l.n; r++) for (let q = 0; q < l.m; q++) (l.sol[r] >> q & 1 ? on : off).push([r, q]);

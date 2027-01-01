@@ -58,7 +58,7 @@ L'eau, la vitre et les étincelles sont dessinées par `www/effets.js` (canvas, 
 
 Chaque niveau rapporte sa meilleure réussite (`starSum()`, gardée dans `mirodoku-fait`) : rejouer ne rapporte que si on fait mieux. Les étoiles dépensées sont comptées à part (`mirodoku-ambiances`), et les compteurs montrent ce qu'il reste (`purse()`).
 
-La boutique (écran `#style`) débloque les ambiances avec ces étoiles. Les prix sont dans `THEMES` (`cost`), en haut de `www/game.js` : Lac au matin et Contraste fort sont offerts (le second sert à bien voir, il doit le rester), puis 40, 80, 120, 180 et 250. Une ambiance se compose d'une ligne dans `THEMES`, d'un bloc dans `www/themes.css`, d'un paysage `w-xxx` dans `www/index.html` et de ses mots dans `www/textes.js`.
+La boutique (écran `#style`) débloque les ambiances avec ces étoiles. Les prix sont dans `THEMES` (`cost`), en haut de `www/game.js` : Lac au matin et Contraste fort sont offerts (le second sert à bien voir, il doit le rester), Jardin d'eau coûte 150 étoiles (environ 55 niveaux) et Fenêtres du soir 450 de plus (environ 220 niveaux). Les trois autres ont `cost: null` : affichées « Bientôt », elles sont réservées aux packs payants et au classement. Une ambiance se compose d'une ligne dans `THEMES`, d'un bloc dans `www/themes.css`, d'un paysage `w-xxx` dans `www/index.html` et de ses mots dans `www/textes.js`.
 
 Dans l'appli Android, `Fond.java` peint la fenêtre derrière le jeu aux couleurs de l'écran, pour les téléphones où le jeu s'arrête aux barres du système.
 

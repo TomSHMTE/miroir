@@ -8,7 +8,8 @@ const range = n => [...Array(n).keys()];
 const use = (id, cls = '') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
 // ---------- Ambiances ----------
-// cost : prix en étoiles, 0 = offerte (« contraste » l'est toujours : elle sert à bien voir).
+// cost : prix en étoiles, 0 = offerte (« contraste » l'est toujours : elle sert à bien voir),
+// null = pas encore disponible (packs payants et récompense du classement, prévus après la sortie).
 // on / ref : dessin de la case et de son reflet (sinon, fait en CSS).
 // no : ce qui empêche le reflet [miroir couché, miroir debout]. Noms et verbes : www/textes.js.
 // mat : matière du reflet (eau si le miroir est couché, vitre s'il est debout ; « vitre » : toujours une vitre).
@@ -16,11 +17,11 @@ const use = (id, cls = '') => `<svg class="${cls}" aria-hidden="true"><use href=
 const EAU = ['a-wob', 'a-sharp'];
 const THEMES = {
   lac: { cost: 0, mat: 'eau', flot: '112,190,250', ref: EAU, no: ['a-rock', 'a-crack'], lamp: 'a-lamp', etin: [['#f3a81c', '#ff7d58', '#ffc94d'], ['#ffe28a', '#ffffff', '#ffb199']] },
-  etang: { cost: 40, mat: 'eau', flot: '120,225,215', on: ['a-flower'], ref: ['a-flower', 'a-flower'], no: ['a-pad', 'a-crack'], lamp: 'a-lamp', etin: [['#e7447f', '#f3a81c', '#f985ae'], ['#ffc0d6', '#ffffff', '#ffe08a']] },
-  canal: { cost: 80, mat: 'eau', flot: '120,140,245', ref: EAU, no: ['a-boat', 'a-crack'], lamp: 'a-lamp', etin: [['#ffd66b', '#fff0b9', '#ff9d7a'], ['#ffd66b', '#ffffff', '#a9bbff']] },
-  bois: { cost: 120, mat: 'vitre', no: ['a-plate', 'a-plate'], lamp: 'a-disc', etin: [['#0f6b4c', '#fff3cf', '#c3322b'], ['#f3c95f', '#fff1d8', '#7fe0ba']] },
-  encre: { cost: 180, on: ['a-blob0', 'a-blob1', 'a-blob2'], ref: 'on', no: ['a-tape', 'a-tape'], lamp: 'a-disc', etin: [['#2746c7', '#ef5a3c', '#f2b01e'], ['#2746c7', '#ef5a3c', '#f2b01e']] },
-  couleurs: { cost: 250, no: ['a-no', 'a-no'], lamp: 'a-disc', etin: [['#ec5f4c', '#f0a00c', '#3fa567', '#2a8fce', '#7d5bd0'], ['#ff8a78', '#ffc94d', '#7fe0a0', '#7cc8ff', '#ffffff']] },
+  etang: { cost: 150, mat: 'eau', flot: '120,225,215', on: ['a-flower'], ref: ['a-flower', 'a-flower'], no: ['a-pad', 'a-crack'], lamp: 'a-lamp', etin: [['#e7447f', '#f3a81c', '#f985ae'], ['#ffc0d6', '#ffffff', '#ffe08a']] },
+  canal: { cost: 450, mat: 'eau', flot: '120,140,245', ref: EAU, no: ['a-boat', 'a-crack'], lamp: 'a-lamp', etin: [['#ffd66b', '#fff0b9', '#ff9d7a'], ['#ffd66b', '#ffffff', '#a9bbff']] },
+  bois: { cost: null, mat: 'vitre', no: ['a-plate', 'a-plate'], lamp: 'a-disc', etin: [['#0f6b4c', '#fff3cf', '#c3322b'], ['#f3c95f', '#fff1d8', '#7fe0ba']] },
+  encre: { cost: null, on: ['a-blob0', 'a-blob1', 'a-blob2'], ref: 'on', no: ['a-tape', 'a-tape'], lamp: 'a-disc', etin: [['#2746c7', '#ef5a3c', '#f2b01e'], ['#2746c7', '#ef5a3c', '#f2b01e']] },
+  couleurs: { cost: null, no: ['a-no', 'a-no'], lamp: 'a-disc', etin: [['#ec5f4c', '#f0a00c', '#3fa567', '#2a8fce', '#7d5bd0'], ['#ff8a78', '#ffc94d', '#7fe0a0', '#7cc8ff', '#ffffff']] },
   contraste: { cost: 0, no: ['a-no', 'a-no'], lamp: 'a-disc', etin: [['#ffe600', '#ffffff'], ['#ffe600', '#ffffff']] },
 };
 // ---------- Réglages et sauvegarde ----------
@@ -37,8 +38,9 @@ const APP = !!document.documentElement.dataset.app, native = window.Capacitor?.P
 if (APP) set.all = set.inf = set.rich = set.ads = false;
 const query = new URLSearchParams(APP ? '' : location.search);
 // Ambiances débloquées, et étoiles déjà dépensées.
-const shop = { own: {}, spent: 0, ...store.get('mirodoku-ambiances') };
-const owned = k => !THEMES[k].cost || !!shop.own[k];
+const shop = { own: {}, spent: 0, v: 2, ...store.get('mirodoku-ambiances') };
+if (store.get('mirodoku-ambiances') && !store.get('mirodoku-ambiances').v) Object.assign(shop, { own: {}, spent: 0, v: 2 }); // premiers essais : étoiles rendues
+const owned = k => THEMES[k].cost === 0 || !!shop.own[k];
 if (!THEMES[set.theme] || !owned(set.theme)) set.theme = 'lac';
 if (THEMES[query.get('style')]) { set.theme = query.get('style'); shop.own[set.theme] = 1; } // adresse de test
 const keep = () => store.set(SET, set);
@@ -49,7 +51,7 @@ const saveDone = () => store.set('mirodoku-fait', done);
 const starSum = () => Object.values(done).reduce((a, b) => a + b, 0);
 // Étoiles à dépenser : c'est ce que montrent tous les compteurs.
 const purse = () => set.rich ? 999 : Math.max(0, starSum() - shop.spent);
-const toBuy = () => Object.keys(THEMES).filter(k => !owned(k)).map(k => THEMES[k].cost); // prix de ce qui reste
+const toBuy = () => Object.keys(THEMES).filter(k => !owned(k) && THEMES[k].cost).map(k => THEMES[k].cost); // prix de ce qui reste à acheter
 const sumHtml = n => `${use('i-star')}<b>${n.toLocaleString(lang)}</b>`;
 function drawSum() {
   const n = purse();
@@ -340,11 +342,11 @@ function homeLabel() {
 function drawStyle() {
   const n = purse();
   $('cThemes').innerHTML = Object.entries(THEMES).map(([k, t]) => {
-    const on = k === set.theme, mine = owned(k), can = !mine && n >= t.cost;
-    const state = on ? `<span class="st on">${use('i-check')}${tx.moodOn}</span>` : mine ? `<span class="st">${tx.moodPick}</span>`
+    const on = k === set.theme, mine = owned(k), soon = !mine && !t.cost, can = !mine && !soon && n >= t.cost;
+    const state = on ? `<span class="st on">${use('i-check')}${tx.moodOn}</span>` : mine ? `<span class="st">${tx.moodPick}</span>` : soon ? `<span class="st"><em>${tx.soonT}</em></span>`
       : can ? `<span class="st can"><b>${use('i-star')}${t.cost}</b></span>` : `<span class="st far">${meter(n, t.cost)}<span>${use('i-star')}${n} / ${t.cost}</span></span>`;
-    return `<button class="opt" data-theme="${k}" aria-pressed="${on}" aria-label="${esc(tx.themes[k].name)}, ${on ? tx.moodOn : mine ? tx.moodPick : tx.stars(t.cost)}"><span class="mini"></span>${mine ? '' : `<span class="lk">${use('i-lock')}</span>`}<strong>${esc(tx.themes[k].name)}</strong>${state}</button>`;
-  }).join('') + `<div class="opt soon"><strong>${tx.soonT}</strong><small>${tx.soon}</small></div>`;
+    return `<button class="opt" data-theme="${k}" aria-pressed="${on}" aria-label="${esc(tx.themes[k].name)}, ${on ? tx.moodOn : mine ? tx.moodPick : soon ? tx.soonT : tx.stars(t.cost)}"><span class="mini"></span>${mine ? '' : `<span class="lk">${use('i-lock')}</span>`}<strong>${esc(tx.themes[k].name)}</strong>${state}</button>`;
+  }).join('');
   document.querySelectorAll('#cThemes .opt[data-theme]').forEach(b => mini(b.querySelector('.mini'), b.dataset.theme, SAMPLE, true)); // fixes : sept plateaux animés pèseraient trop
   drawSum();
 }
@@ -357,11 +359,12 @@ $('cThemes').addEventListener('click', e => {
   const k = e.target.closest('.opt')?.dataset.theme; if (!k || k === set.theme) return;
   if (owned(k)) return wear(k);
   const { cost } = THEMES[k], n = purse(), w = tx.themes[k];
+  if (!cost) return sheet(w.name, `<p>${esc(w.txt)}</p><p class="tip">${tx.soon}</p>`, [[tx.close, 'soft']], el => mini(el, k));
   sheet(w.name, `<p>${esc(w.txt)}</p>` + (n >= cost ? '' : `<div class="goal">${meter(n, cost)}<b>${tx.moodMore(cost - n)}</b></div><p class="tip">${tx.moodHow}</p>`),
     n >= cost ? [[tx.moodBuy(cost), 'big', () => buy(k)], [tx.later, 'soft']] : [[tx.moodPlay, 'big', play], [tx.close, 'soft']], el => mini(el, k));
 });
 function buy(k) {
-  if (owned(k) || purse() < THEMES[k].cost) return;
+  if (owned(k) || !THEMES[k].cost || purse() < THEMES[k].cost) return;
   shop.own[k] = 1; if (!set.rich) shop.spent += THEMES[k].cost;
   store.set('mirodoku-ambiances', shop);
   wear(k); buzz([20, 40, 20]);
