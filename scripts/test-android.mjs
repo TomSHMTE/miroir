@@ -64,14 +64,20 @@ for (let k = 0; k < 4 && !(await p.evaluate(() => document.getElementById('sheet
 sh('shell input keyevent 4'); await wait(700); check(await vis('#levels'), 'retour : du jeu à la liste'); shot('6-niveaux');
 sh('shell input keyevent 4'); await wait(500); check(await vis('#home'), 'retour : de la liste à l\'accueil');
 // Boutique : une ambiance offerte s'applique, une ambiance payante montre ce qu'il manque.
-await tap('#moodBtn'); await wait(900); shot('6b-boutique');
+const boutique = async () => { // le téléphone simulé est lent : on attend que les cartes soient là, et on dit combien de temps
+  const t = Date.now();
+  for (let k = 0; k < 40 && !(await vis('[data-theme="contraste"]')); k++) { if (k % 10 === 0) await tap('#moodBtn'); await wait(300); }
+  console.log('Boutique ouverte en', Date.now() - t, 'ms'); await wait(900);
+};
+await boutique(); shot('6b-boutique');
 check(/Fond/.test(info.plugins), 'fond des barres relié');
 const choisir = async k => { await p.evaluate(k => document.querySelector(`[data-theme="${k}"]`).scrollIntoView({ block: 'center' }), k); await wait(300); await tap(`[data-theme="${k}"]`); await wait(700); };
 await choisir('etang'); check(await vis('.goal'), 'ambiance à débloquer : étoiles manquantes affichées');
 sh('shell input keyevent 4'); await wait(500); check(!(await vis('#sheet')) && await vis('#style'), 'retour : ferme la fenêtre, pas la boutique');
 await choisir('contraste'); check(await p.evaluate(() => document.documentElement.className) === 't-contraste', 'ambiance offerte appliquée');
 sh('shell input keyevent 4'); await wait(700); shot('6c-contraste'); check(await vis('#home'), 'retour : de la boutique à l\'accueil');
-await tap('#moodBtn'); await wait(700); await choisir('lac'); sh('shell input keyevent 4'); await wait(600);
+check(await p.evaluate(() => innerHeight) === info.h, 'le jeu reste hors des barres du système');
+await boutique(); await choisir('lac'); sh('shell input keyevent 4'); await wait(600);
 sh('shell input keyevent 4'); await wait(1500);
 check(!sh('shell dumpsys activity activities').toString().match(/ResumedActivity.*miroir/), 'retour : quitte le jeu');
 check(!errors.length, 'aucune erreur ' + errors.join(' | '));
