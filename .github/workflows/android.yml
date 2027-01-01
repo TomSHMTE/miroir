@@ -11,7 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cas: [toutes-a, toutes-b, toutes-c, toutes-d, apercu-a, apercu-b, apercucanal-a, accueilbois-a, accueilbois-b, bois2jeu-a, bois2jeu-b]
+        cas: [toutes, accueilbois, bois2jeu]
+        moteur: [{gpu: lavapipe, api: 36}, {gpu: swangle_indirect, api: 36}, {gpu: guest, api: 36}, {gpu: swiftshader_indirect, api: 34}]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -33,8 +34,10 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           CAS: ${{ matrix.cas }}
+          MOTEUR: ${{ matrix.moteur.gpu }}-${{ matrix.moteur.api }}
         with:
-          api-level: 36
+          api-level: ${{ matrix.moteur.api }}
+          emulator-options: -no-window -gpu ${{ matrix.moteur.gpu }} -no-snapshot -noaudio -no-boot-anim
           target: google_apis
           arch: x86_64
           profile: pixel_7

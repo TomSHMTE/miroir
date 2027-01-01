@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process';
 import { _android } from 'playwright';
 const PKG = 'io.github.tomshmte.miroir', CAS = process.env.CAS.split('-')[0];
 const sh = c => execSync('adb ' + c, { maxBuffer: 1e8, timeout: 40000 }), wait = ms => new Promise(r => setTimeout(r, ms));
-const dire = t => console.log('RESULTAT', CAS, t);
+const dire = t => console.log('RESULTAT', process.env.MOTEUR, CAS, t);
 try {
   sh('install -r android/app/build/outputs/apk/debug/app-debug.apk');
   sh(`shell am start -W -n ${PKG}.essai/${PKG}.MainActivity`); await wait(5000);
