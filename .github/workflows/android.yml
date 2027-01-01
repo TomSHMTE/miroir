@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cas: [aucune, lac, etang, canal, bois, encre, couleurs, contraste, sanscanvas, toutes]
+        cas: [bois, toutes, sanscanvas, bois2, toutes2]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }

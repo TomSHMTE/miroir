@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { _android } from 'playwright';
-const PKG = 'io.github.tomshmte.miroir', CAS = process.env.CAS;
+const PKG = 'io.github.tomshmte.miroir', CAS = process.env.CAS.replace('2', '');
 const sh = c => execSync('adb ' + c, { maxBuffer: 1e8, timeout: 40000 }), wait = ms => new Promise(r => setTimeout(r, ms));
 const dire = t => console.log('RESULTAT', CAS, t);
 try {
