@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cas: [bois, toutes, sanscanvas, bois2, toutes2]
+        cas: [sanscanvas, sansplateau, uni, rect, poly, sansrefletgrad, sansrive, n51, n160, n262, bois2jeu]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
